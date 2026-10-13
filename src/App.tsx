@@ -1,13 +1,14 @@
 import { ConfigProvider } from 'antd'
-import { AppLayout } from './components/AppLayout/AppLayout'
 import { antdTheme } from './theme/antdTheme'
+import Login from './features/auth/login/Login'
 
 function App() {
   return (
     <ConfigProvider theme={antdTheme}>
-      <AppLayout />
+      <Login />
     </ConfigProvider>
   )
 }
 
 export default App
+//<AppLayout />
