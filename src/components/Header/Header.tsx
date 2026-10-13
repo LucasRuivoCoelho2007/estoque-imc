@@ -16,96 +16,78 @@ import {
 } from '@ant-design/icons'
 
 import { colors } from '../../theme/colors'
+import './Header.css'
 
 const { Header: AntHeader } = Layout
 const { Text } = Typography
 
-export function Header() {
-  const userMenuItems = [
-    {
-      key: 'profile',
-      icon: <UserOutlined />,
-      label: 'Meu perfil',
-    },
-    {
-      key: 'settings',
-      icon: <SettingOutlined />,
-      label: 'Configurações',
-    },
-    {
-      type: 'divider' as const,
-    },
-    {
-      key: 'logout',
-      icon: <LogoutOutlined />,
-      label: 'Sair',
-    },
-  ]
+const userMenuItems = [
+  {
+    key: 'profile',
+    icon: <UserOutlined />,
+    label: 'Meu perfil',
+  },
+  {
+    key: 'settings',
+    icon: <SettingOutlined />,
+    label: 'Configurações',
+  },
+  {
+    type: 'divider' as const,
+  },
+  {
+    key: 'logout',
+    icon: <LogoutOutlined />,
+    label: 'Sair',
+  },
+]
 
+export function Header() {
   return (
     <AntHeader
-        style={{
-            height: 64,
-            backgroundColor: colors.header,
-            borderBottom: `1px solid ${colors.primaryDark}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 24px',
-        }}
+      className="app-header"
+      style={{
+        backgroundColor: colors.header,
+        borderBottom: `1px solid ${colors.primaryDark}`,
+      }}
     >
-      {/* Lado esquerdo */}
-     <Text
+      <Text
         strong
-        style={{
-            color: colors.textOnPrimary,
-            fontSize: 18,
-            fontWeight: 600,
-        }}
-        >
+        className="app-header__title"
+        style={{ color: colors.textOnPrimary }}
+      >
         Sistema de Estoque
-     </Text>
+      </Text>
 
-      {/* Lado direito */}
       <Space size="large">
-        {/* Notificações */}
         <Badge count={3} size="small">
           <Button
-                type="text"
-                shape="circle"
-                icon={<BellOutlined />}
-                style={{
-                    color: colors.textOnPrimary,
-                    fontSize: 18,
-                }}
-            />
+            className="app-header__notification"
+            type="text"
+            shape="circle"
+            icon={<BellOutlined />}
+            style={{ color: colors.textOnPrimary }}
+          />
         </Badge>
 
-        {/* Usuário */}
         <Dropdown
           menu={{ items: userMenuItems }}
           placement="bottomRight"
         >
-          <Space
-            style={{
-              cursor: 'pointer',
-            }}
-          >
+          <Space className="app-header__user">
             <Avatar
-                style={{
-                    backgroundColor: colors.secondary,
-                    color: colors.textOnPrimary,
-                }}
-                icon={<UserOutlined />}
+              style={{
+                backgroundColor: colors.secondary,
+                color: colors.textOnPrimary,
+              }}
+              icon={<UserOutlined />}
             />
 
             <Text
-                style={{
-                    color: colors.textOnPrimary,
-                    fontWeight: 600,
-                }}
-                >
-                Usuário
+              className="app-header__user-name"
+              style={{ color: colors.textOnPrimary }}
+            >
+              Usuário
             </Text>
           </Space>
         </Dropdown>

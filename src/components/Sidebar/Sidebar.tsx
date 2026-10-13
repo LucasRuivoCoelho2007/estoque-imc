@@ -13,6 +13,7 @@ import {
   WarningOutlined,
 } from '@ant-design/icons'
 import { colors } from '../../theme/colors'
+import './Sidebar.css'
 
 const { Sider } = Layout
 
@@ -104,19 +105,16 @@ export function Sidebar() {
       collapsedWidth={72}
       style={{
         backgroundColor: colors.sidebar,
-        fontSize: 25,
-        fontWeight: 600,
       }}
     >
-
       <Menu
+        className="app-sidebar__menu"
         mode="inline"
         defaultSelectedKeys={['dashboard']}
         defaultOpenKeys={['estoque', 'requisicoes']}
         items={menuItems}
         style={{
           backgroundColor: colors.sidebar,
-          border: 'none',
         }}
         theme="light"
       />

@@ -1,0 +1,24 @@
+.app-header {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+
+.app-header__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-header__notification {
+  font-size: 18px;
+}
+
+.app-header__user {
+  cursor: pointer;
+}
+
+.app-header__user-name {
+  font-weight: 600;
+}
