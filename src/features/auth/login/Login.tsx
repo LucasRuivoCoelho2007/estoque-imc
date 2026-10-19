@@ -1,4 +1,5 @@
-import { Button, Card, Input, Typography } from 'antd'
+import { useState, type FormEvent } from 'react'
+import { Alert, Button, Card, Input, Typography } from 'antd'
 import {
   ArrowRightOutlined,
   LockOutlined,
@@ -6,10 +7,35 @@ import {
 } from '@ant-design/icons'
 
 import './Login.css'
+import { api } from '../../../api'
 
 const { Title, Text } = Typography
 
-export default function Login() {
+type AuthUser = { id: string; name: string; email: string; role: string }
+
+export default function Login({ onLogin }: { onLogin: (user: AuthUser) => void }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const result = await api<{ user: AuthUser }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      })
+      onLogin(result.user)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Não foi possível entrar.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <main className="login-page">
       {/* Lado institucional */}
@@ -68,7 +94,8 @@ export default function Login() {
             </Text>
           </div>
 
-          <form className="login-form">
+          {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 20 }} />}
+          <form className="login-form" onSubmit={submit}>
             <div className="login-field">
               <Text strong>
                 E-mail
@@ -78,6 +105,11 @@ export default function Login() {
                 size="large"
                 prefix={<MailOutlined />}
                 placeholder="seu@email.com"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
               />
             </div>
 
@@ -96,6 +128,10 @@ export default function Login() {
                 size="large"
                 prefix={<LockOutlined />}
                 placeholder="Digite sua senha"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
               />
             </div>
 
@@ -104,6 +140,7 @@ export default function Login() {
               type="primary"
               size="large"
               block
+              loading={loading}
               icon={<ArrowRightOutlined />}
               iconPosition="end"
             >
@@ -111,18 +148,10 @@ export default function Login() {
             </Button>
           </form>
 
-          <div className="login-divider">
-            <span>ou</span>
-          </div>
-
           <div className="login-register">
             <Text>
-              Não possui uma conta?
+              O cadastro de contas é feito pelo administrador.
             </Text>
-
-            <a href="#">
-              Criar uma conta
-            </a>
           </div>
         </Card>
       </section>

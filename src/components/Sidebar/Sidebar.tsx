@@ -97,7 +97,9 @@ const menuItems = [
   },
 ]
 
-export function Sidebar() {
+export function Sidebar({ role, selectedKey, onSelect }: { role: string; selectedKey: string; onSelect: (key: string) => void }) {
+  const items = role === 'admin' ? menuItems : menuItems.filter((item) => item.key !== 'administracao')
+
   return (
     <Sider
       collapsible
@@ -110,9 +112,10 @@ export function Sidebar() {
       <Menu
         className="app-sidebar__menu"
         mode="inline"
-        defaultSelectedKeys={['dashboard']}
+        selectedKeys={[selectedKey]}
         defaultOpenKeys={['estoque', 'requisicoes']}
-        items={menuItems}
+        items={items}
+        onClick={({ key }) => onSelect(key)}
         style={{
           backgroundColor: colors.sidebar,
         }}
