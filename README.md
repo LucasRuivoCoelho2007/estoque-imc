@@ -1,57 +1,93 @@
-### Executar o projeto
+# Estoque Maria Claro
 
-```bash
-npm install
-npm run dev
+Sistema web para controle de materiais e requisições do almoxarifado.
+
+## Pré-requisitos
+
+- Node.js instalado
+- Docker Desktop instalado e em execução
+
+## Primeira execução
+
+Execute estes passos uma vez na pasta do projeto.
+
+### 1. Configure as variáveis locais
+
+No PowerShell, copie o arquivo de exemplo:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-### Banco PostgreSQL local
+Se o arquivo `.env` já existir, mantenha-o para preservar suas configurações.
 
-O banco de desenvolvimento roda em um container Docker Compose. Assim, o projeto usa PostgreSQL localmente e pode ser levado depois para um servidor ou serviço de nuvem sem trocar o banco. Só muda a configuração de conexão; a instituição poderá decidir a hospedagem mais tarde.
+Se `JWT_SECRET` ainda estiver com o valor de exemplo, gere um segredo para a sessão da aplicação:
 
-Pré-requisitos: Docker Desktop instalado e em execução.
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
-1. (Opcional) Copie `.env.example` para `.env` e escolha uma senha local. Os valores padrão são exclusivos para desenvolvimento.
-2. Inicie o banco na raiz do projeto:
+Copie o valor exibido e substitua `JWT_SECRET` no arquivo `.env` por esse valor. Esse segredo é local e não deve ser compartilhado.
 
-   ```bash
-   docker compose up -d db
-   docker compose ps
-   ```
+### 2. Inicie o PostgreSQL
 
-3. Para abrir o terminal SQL:
+Abra o Docker Desktop e espere ele indicar que está em execução. Então inicie o banco:
 
-   ```bash
-   docker compose exec db psql -U estoque_app -d estoque
-   ```
+```powershell
+docker compose up -d db
+docker compose ps
+```
 
-   No `psql`, use `\\dt` para listar tabelas e `\\q` para sair.
+Na saída, aguarde o serviço `db` ficar `healthy`.
 
-4. Para parar o container preservando os dados: `docker compose down`.
-5. Para apagar também os dados locais e recriar o banco do zero: `docker compose down -v`. **Isso exclui os dados gravados no volume.**
+### 3. Instale as dependências e prepare o banco
 
-O esquema inicial está em `db/init/001_schema.sql`. O Docker aplica esse arquivo somente na primeira criação do volume `postgres_data`. Para alterações futuras, criaremos migrações numeradas; editar o SQL inicial não altera um banco já inicializado. O serviço publica a porta apenas em `127.0.0.1`, para acesso pela própria máquina.
-
-O primeiro modelo cobre usuários, setores, materiais, requisições e seus itens, entregas e movimentações de estoque, acompanhando o documento de requisitos e as issues mostradas. É uma base para discussão: antes de fechar as regras, precisamos decidir, por exemplo, se a entrega pode ser parcial e como registrar ajustes e devoluções. O frontend não deve conectar diretamente ao banco; novas funcionalidades backend serão acrescentadas pela API.
-
-### Login e gerenciamento de usuários
-
-O backend usa Express e PostgreSQL. Na primeira configuração do banco existente, rode:
-
-```bash
+```powershell
 npm install
 npm run db:migrate
 npm run admin:create
 ```
 
-O comando de criação solicita nome, e-mail e senha do primeiro administrador; a senha é gravada com hash bcrypt. Antes de iniciar a API, configure `JWT_SECRET` no `.env` (gere um valor aleatório com pelo menos 32 caracteres). No PowerShell, um segredo local pode ser gerado sem exibi-lo na tela:
+O último comando solicita os dados do primeiro administrador. Crie essa conta uma vez; novos usuários são cadastrados depois pela tela **Administração > Usuários**.
+
+## Iniciar o sistema
+
+Use dois terminais abertos na pasta do projeto. Mantenha ambos em execução enquanto usar o sistema.
+
+No primeiro terminal, inicie a API:
 
 ```powershell
-if (-not (Select-String -Path .env -Pattern '^JWT_SECRET=' -Quiet)) {
-  Add-Content .env ("JWT_SECRET=" + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)))
-}
+npm run dev:api
 ```
 
-Inicie a interface com `npm run dev` e a API em outro terminal com `npm run dev:api`. A aplicação usa cookie HttpOnly com JWT de 8 horas, permite encerrar/revogar a sessão, limita tentativas de login e restringe cadastro/edição/desativação de usuários ao perfil administrador. Senhas exigem pelo menos 8 caracteres. As ações de autenticação e administração são registradas em `audit_logs`; esse histórico é consultável em `GET /api/audit` e não possui rota de alteração/exclusão.
+No segundo terminal, inicie o frontend:
 
-Perfis disponíveis: `admin` (administrador), `stock_manager` (responsável pelo almoxarifado) e `requester` (solicitante). Usuários são desativados em vez de excluídos, para preservar referências e auditoria. O sistema impede remover o último administrador ativo. Para a implementação do documento, as rotas de autenticação, o cadastro/gerenciamento de usuários e a auditoria estão cobertas; os demais módulos serão conectados posteriormente.
+```powershell
+npm run dev
+```
+
+Abra no navegador o endereço local exibido pelo Vite, normalmente `http://localhost:5173`.
+
+## Acessar o banco de dados
+
+Para abrir o terminal SQL do PostgreSQL:
+
+```powershell
+docker compose exec db psql -U estoque_app -d estoque
+```
+
+No `psql`, use `\dt` para listar as tabelas e `\q` para sair.
+
+## Parar ou reiniciar
+
+- Para parar a aplicação, pressione `Ctrl+C` nos terminais da API e do frontend.
+- Para parar o PostgreSQL mantendo os dados, execute `docker compose down`.
+- Para iniciar o PostgreSQL novamente, execute `docker compose up -d db`.
+
+**Atenção:** `docker compose down -v` apaga o volume e todos os dados locais do banco.
+
+## Banco e backend
+
+O PostgreSQL é executado localmente em um container Docker. Os dados ficam no volume `postgres_data` e continuam lá depois que o container é parado. O arquivo `db/init/001_schema.sql` prepara as tabelas na criação inicial do volume; alterações posteriores no esquema são aplicadas por migrações com `npm run db:migrate`.
+
+A API usa Express e PostgreSQL. As senhas são armazenadas com hash, as sessões usam JWT e o sistema registra ações de autenticação e administração para auditoria. Os perfis disponíveis são `admin` (administrador), `stock_manager` (responsável pelo almoxarifado) e `requester` (solicitante). Os demais módulos de estoque e requisições serão implementados por etapas.
