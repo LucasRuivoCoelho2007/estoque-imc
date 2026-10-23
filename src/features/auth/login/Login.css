@@ -1,0 +1,387 @@
+.login-page {
+  min-height: 100vh;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  background: var(--color-background);
+
+  font-family: Verdana, Geneva, sans-serif;
+}
+
+/* ========================================
+   LADO ESQUERDO
+======================================== */
+
+.login-brand {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+
+  min-height: 100vh;
+
+  padding: 64px 8vw;
+
+  background: var(--color-primary);
+
+  overflow: hidden;
+}
+
+.login-brand::after {
+  content: '';
+
+  position: absolute;
+
+  width: 280px;
+  height: 280px;
+
+  right: -140px;
+  bottom: -140px;
+
+  border-radius: 50%;
+
+  background: var(--color-secondary);
+
+  opacity: 0.15;
+}
+
+.login-brand-content {
+  position: relative;
+  z-index: 1;
+
+  width: 100%;
+  max-width: 620px;
+}
+
+/* Logo */
+
+.login-logo {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  color: var(--color-text-on-primary);
+
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.login-logo-mark {
+  width: 40px;
+  height: 40px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 10px;
+
+  background: var(--color-secondary);
+
+  color: var(--color-text-on-primary);
+
+  font-size: 18px;
+  font-weight: 900;
+}
+
+/* Texto */
+
+.login-brand-text {
+  margin-top: 120px;
+}
+
+.login-eyebrow {
+  display: inline-block;
+
+  margin-bottom: 24px;
+
+  color: var(--color-secondary);
+
+  font-size: 11px;
+  font-weight: 900;
+
+  letter-spacing: 2px;
+}
+
+.login-brand-title {
+  margin: 0 !important;
+
+  color: var(--color-text-on-primary) !important;
+
+  font-size: clamp(40px, 4vw, 64px) !important;
+
+  line-height: 1.05 !important;
+
+  font-weight: 900 !important;
+}
+
+.login-brand-description {
+  display: block;
+
+  max-width: 500px;
+
+  margin-top: 28px;
+
+  color: var(--color-text-on-primary) !important;
+
+  font-size: 15px;
+
+  line-height: 1.8;
+
+  opacity: 0.8;
+}
+
+/* Detalhe visual */
+
+.login-accent {
+  display: flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 70px;
+}
+
+.login-accent span {
+  display: block;
+
+  height: 5px;
+
+  border-radius: 10px;
+
+  background: var(--color-secondary);
+}
+
+.login-accent span:nth-child(1) {
+  width: 55px;
+}
+
+.login-accent span:nth-child(2) {
+  width: 25px;
+
+  opacity: 0.7;
+}
+
+.login-accent span:nth-child(3) {
+  width: 10px;
+
+  opacity: 0.45;
+}
+
+/* ========================================
+   LADO DIREITO
+======================================== */
+
+.login-content {
+  min-height: 100vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 48px;
+}
+
+/* Card */
+
+.login-card {
+  width: 100%;
+
+  max-width: 440px;
+
+  padding: 18px;
+
+  background: var(--color-surface) !important;
+
+  border: 1px solid var(--color-border) !important;
+
+  border-radius: 18px !important;
+
+  box-shadow:
+    0 16px 40px var(--color-border);
+}
+
+/* Header */
+
+.login-header {
+  margin-bottom: 32px;
+}
+
+.login-header h2 {
+  margin-top: 18px !important;
+  margin-bottom: 8px !important;
+
+  color: var(--color-text) !important;
+
+  font-weight: 900 !important;
+}
+
+.login-subtitle {
+  color: var(--color-text-secondary) !important;
+
+  line-height: 1.6;
+}
+
+/* Ícone */
+
+.login-icon {
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 10px;
+
+  background: var(--color-primary);
+
+  color: var(--color-text-on-primary);
+
+  font-size: 19px;
+}
+
+/* Form */
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+
+  gap: 20px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+}
+
+.login-field > .ant-typography {
+  color: var(--color-text);
+}
+
+.login-field .ant-input,
+.login-field .ant-input-affix-wrapper {
+  min-height: 46px;
+
+  border-color: var(--color-border);
+
+  border-radius: 8px;
+}
+
+.login-field .ant-input-affix-wrapper:hover {
+  border-color: var(--color-primary);
+}
+
+.login-field .ant-input-affix-wrapper:focus-within {
+  border-color: var(--color-primary);
+
+  box-shadow: 0 0 0 2px var(--color-border);
+}
+
+/* Senha */
+
+.login-password-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.login-password-label a {
+  color: var(--color-primary);
+
+  font-size: 12px;
+
+  font-weight: 700;
+}
+
+/* Botão */
+
+.login-form .ant-btn-primary {
+  height: 46px;
+
+  margin-top: 4px;
+
+  border-radius: 8px;
+
+  background: var(--color-primary);
+
+  font-weight: 900;
+}
+
+.login-form .ant-btn-primary:hover {
+  background: var(--color-primary-dark) !important;
+}
+
+/* Divisor */
+
+.login-divider {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  margin: 28px 0;
+
+  color: var(--color-text-secondary);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+
+  flex: 1;
+
+  height: 1px;
+
+  background: var(--color-border);
+}
+
+.login-divider span {
+  font-size: 12px;
+}
+
+/* Cadastro */
+
+.login-register {
+  display: flex;
+  justify-content: center;
+
+  gap: 6px;
+
+  font-size: 13px;
+}
+
+.login-register .ant-typography {
+  color: var(--color-text-secondary);
+}
+
+.login-register a {
+  color: var(--color-primary);
+
+  font-weight: 900;
+}
+
+/* ========================================
+   RESPONSIVO
+======================================== */
+
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-brand {
+    display: none;
+  }
+
+  .login-content {
+    min-height: 100vh;
+
+    padding: 32px 20px;
+  }
+}

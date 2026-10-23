@@ -1,7 +1,4 @@
 import {
-  Avatar,
-  Badge,
-  Button,
   Dropdown,
   Layout,
   Space,
@@ -9,9 +6,6 @@ import {
 } from 'antd'
 
 import {
-  BellOutlined,
-  UserOutlined,
-  SettingOutlined,
   LogoutOutlined,
 } from '@ant-design/icons'
 
@@ -23,26 +17,13 @@ const { Text } = Typography
 
 const userMenuItems = [
   {
-    key: 'profile',
-    icon: <UserOutlined />,
-    label: 'Meu perfil',
-  },
-  {
-    key: 'settings',
-    icon: <SettingOutlined />,
-    label: 'Configurações',
-  },
-  {
-    type: 'divider' as const,
-  },
-  {
     key: 'logout',
     icon: <LogoutOutlined />,
     label: 'Sair',
   },
 ]
 
-export function Header() {
+export function Header({ user, onLogout }: { user: { name: string }; onLogout: () => void }) {
   return (
     <AntHeader
       className="app-header"
@@ -60,34 +41,16 @@ export function Header() {
       </Text>
 
       <Space size="large">
-        <Badge count={3} size="small">
-          <Button
-            className="app-header__notification"
-            type="text"
-            shape="circle"
-            icon={<BellOutlined />}
-            style={{ color: colors.textOnPrimary }}
-          />
-        </Badge>
-
         <Dropdown
-          menu={{ items: userMenuItems }}
+          menu={{ items: userMenuItems, onClick: ({ key }) => { if (key === 'logout') onLogout() } }}
           placement="bottomRight"
         >
           <Space className="app-header__user">
-            <Avatar
-              style={{
-                backgroundColor: colors.secondary,
-                color: colors.textOnPrimary,
-              }}
-              icon={<UserOutlined />}
-            />
-
             <Text
               className="app-header__user-name"
               style={{ color: colors.textOnPrimary }}
             >
-              Usuário
+              {user.name}
             </Text>
           </Space>
         </Dropdown>
