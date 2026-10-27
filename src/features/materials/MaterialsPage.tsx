@@ -89,6 +89,17 @@ export default function MaterialsPage() {
     });
   }, [selectedId]);
 
+  function clearForm() {
+    setForm({
+      name: "",
+      description: "",
+      unit: "",
+      minimum_stock: 0,
+    });
+    setError("");
+    setSuccess("");
+  }
+
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -272,13 +283,24 @@ export default function MaterialsPage() {
             />
           </div>
 
-          <button
-            className="materials-page__button"
-            type="submit"
-            disabled={saving}
-          >
-            {saving ? "Salvando..." : "Cadastrar material"}
-          </button>
+          <div className="materials-page__actions">
+            <button
+              type="button"
+              className="materials-page__button materials-page__button--secondary"
+              onClick={clearForm}
+              disabled={saving}
+            >
+              Limpar campos
+            </button>
+
+            <button
+              className="materials-page__button"
+              type="submit"
+              disabled={saving}
+            >
+              {saving ? "Salvando..." : "Cadastrar material"}
+            </button>
+          </div>
         </form>
       </section>
     </main>
