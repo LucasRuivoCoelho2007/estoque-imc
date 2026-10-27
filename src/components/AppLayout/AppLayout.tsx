@@ -3,6 +3,12 @@ import { Layout } from "antd";
 import { Header } from "../Header/Header";
 import { Sidebar } from "../Sidebar/Sidebar";
 import { UsersPage } from "../UsersPage";
+import { DepartmentsPage } from "../DepartmentsPage";
+import { NewRequisitionPage } from "../../features/requisitions/NewRequisitionPage";
+import {
+  IncomingRequisitionsPage,
+  MyRequisitionsPage,
+} from "../../features/requisitions/RequisitionsPage";
 import MaterialsPage from "../../features/materials/MaterialsPage";
 import StockPage from "../../features/stock/StockPage";
 import EntriesPage from "../../features/entries/EntriesPage";
@@ -40,6 +46,14 @@ export function AppLayout({
         >
           {selectedPage === "usuarios" && user.role === "admin" ? (
             <UsersPage currentUserId={user.id} />
+          ) : selectedPage === "setores" && user.role === "admin" ? (
+            <DepartmentsPage />
+          ) : selectedPage === "nova-requisicao" && user.role === "requester" ? (
+            <NewRequisitionPage />
+          ) : selectedPage === "minhas-requisicoes" && user.role === "requester" ? (
+            <MyRequisitionsPage />
+          ) : selectedPage === "pendentes" && ["admin", "stock_manager"].includes(user.role) ? (
+            <IncomingRequisitionsPage />
           ) : selectedPage === "materiais" ? (
             <MaterialsPage />
           ) : selectedPage === "pagestoque" ? (

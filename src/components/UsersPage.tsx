@@ -8,9 +8,11 @@ type User = {
   email: string
   role: 'admin' | 'stock_manager' | 'requester'
   active: boolean
-  departmentId: number | null
+  departmentId: string | null
   createdAt: string
 }
+
+type Department = { id: string; name: string; active: boolean }
 
 const roleLabels: Record<User['role'], string> = {
   admin: 'Administrador',
@@ -20,6 +22,7 @@ const roleLabels: Record<User['role'], string> = {
 
 export function UsersPage({ currentUserId }: { currentUserId: string }) {
   const [users, setUsers] = useState<User[]>([])
+  const [departments, setDepartments] = useState<Department[]>([])
   const [selected, setSelected] = useState<User | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -41,7 +44,15 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
     }
   }, [])
 
-  useEffect(() => { void loadUsers() }, [loadUsers])
+  useEffect(() => { void Promise.resolve().then(loadUsers) }, [loadUsers])
+
+  useEffect(() => {
+    api<{ departments: Department[] }>('/departments')
+      .then((result) => setDepartments(result.departments))
+      .catch((requestError: unknown) => {
+        setError(requestError instanceof Error ? requestError.message : 'Não foi possível carregar os setores.')
+      })
+  }, [])
 
   function openCreate() {
     setSelected(null)
@@ -78,6 +89,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
   const columns = [
     { title: 'Nome', dataIndex: 'name', key: 'name' },
     { title: 'E-mail', dataIndex: 'email', key: 'email' },
+    { title: 'Setor', dataIndex: 'departmentId', key: 'departmentId', render: (id: string | null) => departments.find((department) => department.id === id)?.name ?? 'Sem setor' },
     { title: 'Perfil', dataIndex: 'role', key: 'role', render: (role: User['role']) => roleLabels[role] },
     { title: 'Status', dataIndex: 'active', key: 'active', render: (active: boolean) => <Tag color={active ? 'green' : 'default'}>{active ? 'Ativo' : 'Inativo'}</Tag> },
     {
@@ -120,6 +132,14 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
           <Form.Item label="E-mail" name="email" rules={[{ required: true, message: 'Informe o e-mail.' }, { type: 'email', message: 'Informe um e-mail válido.' }]}><Input maxLength={254} /></Form.Item>
           <Form.Item label="Perfil" name="role" rules={[{ required: true, message: 'Selecione um perfil.' }]}>
             <Select disabled={editingSelf} options={Object.entries(roleLabels).map(([value, label]) => ({ value, label }))} />
+          </Form.Item>
+          <Form.Item label="Setor" name="departmentId" rules={[{ required: true, message: 'Associe o usuário a um setor.' }]}>
+            <Select
+              showSearch
+              optionFilterProp="label"
+              placeholder="Selecione um setor"
+              options={departments.filter((department) => department.active).map((department) => ({ value: department.id, label: department.name }))}
+            />
           </Form.Item>
           {!isCreating && (
             <Form.Item label="Status" name="active" rules={[{ required: true, message: 'Selecione um status.' }]}>

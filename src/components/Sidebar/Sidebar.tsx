@@ -63,7 +63,7 @@ const menuItems = [
       },
       {
         key: "pendentes",
-        label: "Pendentes",
+        label: "Requisições recebidas",
       },
     ],
   },
@@ -110,10 +110,22 @@ export function Sidebar({
   selectedKey: string;
   onSelect: (key: string) => void;
 }) {
-  const items =
-    role === "admin"
-      ? menuItems
-      : menuItems.filter((item) => item.key !== "administracao");
+  const allowedRequisitionItems =
+    role === "requester"
+      ? new Set(["nova-requisicao", "minhas-requisicoes"])
+      : new Set(["pendentes"]);
+  const items = menuItems
+    .filter((item) => role === "admin" || item.key !== "administracao")
+    .map((item) => {
+      if (item.key !== "requisicoes" || !("children" in item)) return item;
+      if (!item.children) return item;
+      return {
+        ...item,
+        children: item.children.filter((child) =>
+          allowedRequisitionItems.has(child.key),
+        ),
+      };
+    });
 
   return (
     <Sider
