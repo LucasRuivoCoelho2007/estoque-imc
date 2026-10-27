@@ -13,6 +13,7 @@ import {
   WarningOutlined,
 } from '@ant-design/icons'
 import { colors } from '../../theme/colors'
+import { rolePagePermissions } from '../../access'
 import './Sidebar.css'
 
 const { Sider } = Layout
@@ -97,8 +98,23 @@ const menuItems = [
   },
 ]
 
+function filterMenuByRole(role: string) {
+  const allowed = new Set(rolePagePermissions[role] ?? rolePagePermissions.requester)
+
+  const filterMenu = (items: typeof menuItems) => items
+    .filter((item) => allowed.has(item.key) || item.key === 'dashboard')
+    .map((item) => {
+      if (!item.children) return item
+      const children = item.children.filter((child) => allowed.has(child.key))
+      return children.length > 0 ? { ...item, children } : null
+    })
+    .filter(Boolean)
+
+  return filterMenu(menuItems)
+}
+
 export function Sidebar({ role, selectedKey, onSelect }: { role: string; selectedKey: string; onSelect: (key: string) => void }) {
-  const items = role === 'admin' ? menuItems : menuItems.filter((item) => item.key !== 'administracao')
+  const items = filterMenuByRole(role)
 
   return (
     <Sider

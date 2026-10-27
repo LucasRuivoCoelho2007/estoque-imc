@@ -3,6 +3,7 @@ import { Layout } from 'antd'
 import { Header } from '../Header/Header'
 import { Sidebar } from '../Sidebar/Sidebar'
 import { UsersPage } from '../UsersPage'
+import { canAccessPage } from '../../access'
 import { colors } from '../../theme/colors'
 import type { AuthUser } from '../../App'
 import './AppLayout.css'
@@ -29,7 +30,8 @@ const pagePaths: Record<string, string> = {
 
 function resolvePage(pathname: string, role: string) {
   const page = Object.keys(pagePaths).find((key) => pagePaths[key] === pathname)
-  return page && (page !== 'usuarios' || role === 'admin') ? page : 'dashboard'
+  if (!page) return 'dashboard'
+  return canAccessPage(role, page) ? page : 'dashboard'
 }
 
 export function AppLayout({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
@@ -50,6 +52,12 @@ export function AppLayout({ user, onLogout }: { user: AuthUser; onLogout: () => 
   }, [user.role])
 
   function navigateToPage(page: string) {
+    if (!canAccessPage(user.role, page)) {
+      setSelectedPage('dashboard')
+      window.history.pushState({}, '', pagePaths.dashboard)
+      return
+    }
+
     const path = pagePaths[page]
     if (!path) return
     window.history.pushState({}, '', path)
