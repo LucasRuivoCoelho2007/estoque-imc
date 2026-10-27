@@ -1,4 +1,4 @@
-import { Layout, Menu } from 'antd'
+import { Layout, Menu } from "antd";
 import {
   DashboardOutlined,
   InboxOutlined,
@@ -11,94 +11,109 @@ import {
   TeamOutlined,
   SettingOutlined,
   WarningOutlined,
-} from '@ant-design/icons'
-import { colors } from '../../theme/colors'
-import './Sidebar.css'
+} from "@ant-design/icons";
+import { colors } from "../../theme/colors";
+import "./Sidebar.css";
 
-const { Sider } = Layout
+const { Sider } = Layout;
 
 const menuItems = [
   {
-    key: 'dashboard',
+    key: "dashboard",
     icon: <DashboardOutlined />,
-    label: 'Dashboard',
+    label: "Dashboard",
   },
   {
-    key: 'estoque',
+    key: "estoque",
     icon: <InboxOutlined />,
-    label: 'Estoque',
+    label: "Estoque",
     children: [
       {
-        key: 'produtos',
-        label: 'Produtos',
+        key: "materiais",
+        label: "Cadastro de Materiais",
       },
       {
-        key: 'entradas',
-        label: 'Entradas',
+        key: "pagestoque",
+        label: "Página do Estoque",
       },
       {
-        key: 'alertas',
+        key: "entradas",
+        label: "Entradas",
+      },
+      {
+        key: "alertas",
         icon: <WarningOutlined />,
-        label: 'Alertas',
+        label: "Alertas",
       },
     ],
   },
   {
-    key: 'requisicoes',
+    key: "requisicoes",
     icon: <FileTextOutlined />,
-    label: 'Requisições',
+    label: "Requisições",
     children: [
       {
-        key: 'nova-requisicao',
+        key: "nova-requisicao",
         icon: <FileAddOutlined />,
-        label: 'Nova requisição',
+        label: "Nova requisição",
       },
       {
-        key: 'minhas-requisicoes',
-        label: 'Minhas requisições',
+        key: "minhas-requisicoes",
+        label: "Minhas requisições",
       },
       {
-        key: 'pendentes',
-        label: 'Pendentes',
+        key: "pendentes",
+        label: "Pendentes",
       },
     ],
   },
   {
-    key: 'entregas',
+    key: "entregas",
     icon: <TruckOutlined />,
-    label: 'Entregas',
+    label: "Entregas",
   },
   {
-    key: 'historico',
+    key: "historico",
     icon: <HistoryOutlined />,
-    label: 'Histórico',
+    label: "Histórico",
   },
   {
-    key: 'relatorios',
+    key: "relatorios",
     icon: <BarChartOutlined />,
-    label: 'Relatórios',
+    label: "Relatórios",
   },
   {
-    key: 'administracao',
+    key: "administracao",
     icon: <SettingOutlined />,
-    label: 'Administração',
+    label: "Administração",
     children: [
       {
-        key: 'usuarios',
+        key: "usuarios",
         icon: <UserOutlined />,
-        label: 'Usuários',
+        label: "Usuários",
       },
       {
-        key: 'setores',
+        key: "setores",
         icon: <TeamOutlined />,
-        label: 'Setores',
+        label: "Setores",
       },
     ],
   },
-]
+];
 
-export function Sidebar({ role, selectedKey, onSelect }: { role: string; selectedKey: string; onSelect: (key: string) => void }) {
-  const items = role === 'admin' ? menuItems : menuItems.filter((item) => item.key !== 'administracao')
+export function Sidebar({
+  role,
+  selectedKey,
+  onSelect,
+}: {
+  role: string;
+  selectedKey: string;
+  onSelect: (key: string) => void;
+}) {
+  const items =
+    role === "admin"
+      ? menuItems
+      : menuItems.filter((item) => item.key !== "administracao");
 
   return (
     <Sider
@@ -113,7 +128,7 @@ export function Sidebar({ role, selectedKey, onSelect }: { role: string; selecte
         className="app-sidebar__menu"
         mode="inline"
         selectedKeys={[selectedKey]}
-        defaultOpenKeys={['estoque', 'requisicoes']}
+        defaultOpenKeys={["estoque", "requisicoes"]}
         items={items}
         onClick={({ key }) => onSelect(key)}
         style={{
@@ -122,5 +137,5 @@ export function Sidebar({ role, selectedKey, onSelect }: { role: string; selecte
         theme="light"
       />
     </Sider>
-  )
+  );
 }

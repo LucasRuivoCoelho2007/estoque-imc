@@ -1,0 +1,164 @@
+.materials-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px;
+  color: #1f2937;
+}
+
+.materials-page__header {
+  margin-bottom: 28px;
+}
+
+.materials-page__header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.materials-page__header p {
+  margin: 0;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.materials-page__section {
+  margin: 24px 0;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.materials-page__section h2 {
+  margin: 0 0 20px;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.materials-page__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.materials-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.materials-page__field--full {
+  grid-column: 1 / -1;
+}
+
+.materials-page__field label {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.materials-page__field input,
+.materials-page__field select,
+.materials-page__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  color: #1f2937;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.materials-page__field textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.materials-page__field input:focus,
+.materials-page__field select:focus,
+.materials-page__field textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+}
+
+.materials-page__button {
+  width: fit-content;
+  padding: 11px 18px;
+  color: #fff;
+  background: #2563eb;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.materials-page__button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.materials-page__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.materials-page__form .materials-page__button {
+  grid-column: 1 / -1;
+}
+
+.materials-page__message {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.materials-page__message--error {
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+}
+
+.materials-page__message--success {
+  color: #067647;
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+}
+
+@media (max-width: 700px) {
+  .materials-page {
+    padding: 16px;
+  }
+
+  .materials-page__header h1 {
+    font-size: 23px;
+  }
+
+  .materials-page__section {
+    padding: 17px;
+    margin: 18px 0;
+  }
+
+  .materials-page__form {
+    grid-template-columns: 1fr;
+  }
+
+  .materials-page__field--full,
+  .materials-page__form .materials-page__button {
+    grid-column: auto;
+  }
+
+  .materials-page__button {
+    width: 100%;
+  }
+}
