@@ -44,11 +44,34 @@ Na saída, aguarde o serviço `db` ficar `healthy`.
 
 ```powershell
 npm install
+docker compose up -d db
+docker compose ps
 npm run db:migrate
+```
+
+Aguarde o serviço `db` ficar `healthy` antes de continuar.
+
+### 4. Crie o primeiro administrador localmente
+
+Para desenvolvimento local, use este comando para criar o admin automaticamente sem preencher o formulário:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+$env:ADMIN_NAME = "Admin Local"
+$env:ADMIN_EMAIL = "admin@local.test"
+$env:ADMIN_PASSWORD = "12345678"
+npm run admin:create:auto
+```
+
+Se preferir, também é possível criar manualmente:
+
+```powershell
 npm run admin:create
 ```
 
-O último comando solicita os dados do primeiro administrador. Crie essa conta uma vez; novos usuários são cadastrados depois pela tela **Administração > Usuários**.
+O comando manual solicita os dados do primeiro administrador. Crie essa conta uma vez; novos usuários são cadastrados depois pela tela **Administração > Usuários**.
+
+Se o PowerShell bloquear a execução do `npm` por política de scripts, o comando `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` resolve temporariamente para a sessão atual.
 
 ## Iniciar o sistema
 
