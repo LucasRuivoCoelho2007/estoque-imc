@@ -79,7 +79,7 @@ export function AppLayout({ user, onLogout }: { user: AuthUser; onLogout: () => 
       <Header user={user} onLogout={onLogout} />
 
       <Layout>
-        <Sidebar role={user.role} selectedKey={selectedPage} onSelect={setSelectedPage} />
+        <Sidebar role={user.role} selectedKey={selectedPage} onSelect={navigateToPage} />
 
         <Content
           className="app-shell__content"
