@@ -97,8 +97,29 @@ const menuItems = [
   },
 ]
 
+const roleMenuPermissions: Record<string, string[]> = {
+  admin: ['dashboard', 'estoque', 'produtos', 'entradas', 'alertas', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'pendentes', 'entregas', 'historico', 'relatorios', 'administracao', 'usuarios', 'setores'],
+  stock_manager: ['dashboard', 'estoque', 'produtos', 'entradas', 'alertas', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'pendentes', 'entregas', 'historico', 'relatorios'],
+  requester: ['dashboard', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'historico'],
+}
+
+function filterMenuByRole(role: string) {
+  const allowed = roleMenuPermissions[role] ?? roleMenuPermissions.requester
+
+  const filterMenu = (items: typeof menuItems) => items
+    .filter((item) => allowed.includes(item.key) || item.key === 'dashboard')
+    .map((item) => {
+      if (!item.children) return item
+      const children = item.children.filter((child) => allowed.includes(child.key))
+      return children.length > 0 ? { ...item, children } : null
+    })
+    .filter(Boolean)
+
+  return filterMenu(menuItems)
+}
+
 export function Sidebar({ role, selectedKey, onSelect }: { role: string; selectedKey: string; onSelect: (key: string) => void }) {
-  const items = role === 'admin' ? menuItems : menuItems.filter((item) => item.key !== 'administracao')
+  const items = filterMenuByRole(role)
 
   return (
     <Sider

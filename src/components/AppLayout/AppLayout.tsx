@@ -27,9 +27,21 @@ const pagePaths: Record<string, string> = {
   setores: '/setores',
 }
 
+const rolePagePermissions: Record<string, string[]> = {
+  admin: Object.keys(pagePaths),
+  stock_manager: ['dashboard', 'estoque', 'produtos', 'entradas', 'alertas', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'pendentes', 'entregas', 'historico', 'relatorios'],
+  requester: ['dashboard', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'historico'],
+}
+
+function canAccessPage(role: string, page: string) {
+  const allowedPages = rolePagePermissions[role] ?? rolePagePermissions.requester
+  return allowedPages.includes(page)
+}
+
 function resolvePage(pathname: string, role: string) {
   const page = Object.keys(pagePaths).find((key) => pagePaths[key] === pathname)
-  return page && (page !== 'usuarios' || role === 'admin') ? page : 'dashboard'
+  if (!page) return 'dashboard'
+  return canAccessPage(role, page) ? page : 'dashboard'
 }
 
 export function AppLayout({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
@@ -50,6 +62,12 @@ export function AppLayout({ user, onLogout }: { user: AuthUser; onLogout: () => 
   }, [user.role])
 
   function navigateToPage(page: string) {
+    if (!canAccessPage(user.role, page)) {
+      setSelectedPage('dashboard')
+      window.history.pushState({}, '', pagePaths.dashboard)
+      return
+    }
+
     const path = pagePaths[page]
     if (!path) return
     window.history.pushState({}, '', path)

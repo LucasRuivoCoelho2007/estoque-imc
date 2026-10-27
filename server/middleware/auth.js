@@ -14,6 +14,31 @@ export const sessionCookieOptions = {
 
 const jwtOptions = { issuer: 'estoque-imc', audience: 'estoque-imc-web' }
 
+export const rolePermissions = {
+  admin: ['dashboard', 'estoque', 'produtos', 'entradas', 'alertas', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'pendentes', 'entregas', 'historico', 'relatorios', 'administracao', 'usuarios', 'setores'],
+  stock_manager: ['dashboard', 'estoque', 'produtos', 'entradas', 'alertas', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'pendentes', 'entregas', 'historico', 'relatorios'],
+  requester: ['dashboard', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'historico'],
+}
+
+export function requireRole(allowedRoles) {
+  const allowedSet = new Set(allowedRoles)
+
+  return (req, res, next) => {
+    if (!req.user || !allowedSet.has(req.user.role)) {
+      return res.status(403).json({ message: 'Você não tem permissão para acessar este recurso.' })
+    }
+
+    next()
+  }
+}
+
+export function requireAdminOrStockManager(req, res, next) {
+  if (!req.user || !(req.user.role === 'admin' || req.user.role === 'stock_manager')) {
+    return res.status(403).json({ message: 'Este recurso é reservado para administração ou almoxarifado.' })
+  }
+  next()
+}
+
 export function requireAuth(req, res, next) {
   const token = req.cookies[cookieName]
   if (!token) return res.status(401).json({ message: 'Autenticação necessária.' })
