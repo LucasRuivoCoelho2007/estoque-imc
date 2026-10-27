@@ -1,8 +1,9 @@
 .stock-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   width: 100%;
+  padding: 24px;
   color: var(--color-text);
 }
 
@@ -14,14 +15,13 @@
   gap: 16px;
 }
 
-.stock-page__header h1 {
+.stock-page__header h1,
+.stock-page__lots-header h2 {
   margin: 0 0 6px;
-  font-size: 28px;
   color: var(--color-text);
 }
 
-.stock-page__header p,
-.stock-page__lots-header p {
+.stock-page__header h1 {
   margin: 0;
   color: var(--color-text-secondary);
   line-height: 1.5;

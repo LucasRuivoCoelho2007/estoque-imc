@@ -221,7 +221,7 @@ export default function MaterialsPage() {
         <h2>Cadastrar material</h2>
 
         <form className="materials-page__form" onSubmit={handleCreate}>
-          <div className="materials-page__field">
+          <div className="materials-page__field materials-page__field--name">
             <label htmlFor="material-name">Nome *</label>
             <input
               id="material-name"
@@ -233,15 +233,30 @@ export default function MaterialsPage() {
             />
           </div>
 
-          <div className="materials-page__field">
-            <label htmlFor="material-unit">Unidade de medida *</label>
+          <div className="materials-page__field materials-page__field--unit">
+            <label htmlFor="material-unit">Unidade *</label>
             <input
               id="material-unit"
               required
               maxLength={30}
               value={form.unit}
               onChange={(e) => setForm({ ...form, unit: e.target.value })}
-              placeholder="Ex.: pacote, unidade, caixa"
+              placeholder="Ex.: pacote"
+            />
+          </div>
+
+          <div className="materials-page__field materials-page__field--minimum">
+            <label htmlFor="minimum-stock">Estoque mínimo *</label>
+            <input
+              id="minimum-stock"
+              type="number"
+              min={0}
+              step={1}
+              required
+              value={form.minimum_stock}
+              onChange={(e) =>
+                setForm({ ...form, minimum_stock: Number(e.target.value) })
+              }
             />
           </div>
 
@@ -254,21 +269,6 @@ export default function MaterialsPage() {
                 setForm({ ...form, description: e.target.value })
               }
               placeholder="Descrição opcional"
-            />
-          </div>
-
-          <div className="materials-page__field">
-            <label htmlFor="minimum-stock">Estoque mínimo *</label>
-            <input
-              id="minimum-stock"
-              type="number"
-              min={0}
-              step={1}
-              required
-              value={form.minimum_stock}
-              onChange={(e) =>
-                setForm({ ...form, minimum_stock: Number(e.target.value) })
-              }
             />
           </div>
 

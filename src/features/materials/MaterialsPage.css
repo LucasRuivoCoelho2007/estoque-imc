@@ -3,7 +3,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 28px;
-  color: var(--color-text);
+ 
 }
 
 .materials-page__header {
@@ -40,14 +40,38 @@
 
 .materials-page__form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2.4fr) minmax(120px, 0.8fr) minmax(110px, 0.55fr);
+  gap: 12px 14px;
+  align-items: end;
+}
+
+.materials-page__inline-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 0.6fr);
   gap: 18px;
+  grid-column: 1 / -1;
 }
 
 .materials-page__field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
+  min-width: 0;
+}
+
+.materials-page__field--name {
+  grid-column: 1;
+}
+
+.materials-page__field--unit {
+  grid-column: 2;
+}
+
+.materials-page__field--minimum {
+  grid-column: 3;
+}
+
+.materials-page__field--compact {
   min-width: 0;
 }
 
@@ -57,7 +81,7 @@
 
 .materials-page__field label {
   color: var(--color-text);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -66,20 +90,20 @@
 .materials-page__field textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 11px 12px;
+  padding: 8px 10px;
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 7px;
+  border-radius: 6px;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
 }
 
 .materials-page__field textarea {
-  min-height: 90px;
+  min-height: 84px;
   resize: vertical;
 }
 
@@ -93,13 +117,13 @@
 
 .materials-page__button {
   width: fit-content;
-  padding: 11px 18px;
+  padding: 10px 16px;
   color: var(--color-text-on-primary);
   background: var(--color-primary);
   border: 0;
   border-radius: 7px;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s;
@@ -155,6 +179,9 @@
     grid-template-columns: 1fr;
   }
 
+  .materials-page__field--name,
+  .materials-page__field--unit,
+  .materials-page__field--minimum,
   .materials-page__field--full,
   .materials-page__form .materials-page__button {
     grid-column: auto;
