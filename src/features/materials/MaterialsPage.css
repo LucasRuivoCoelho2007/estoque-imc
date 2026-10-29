@@ -3,7 +3,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 28px;
-  color: #1f2937;
+ 
 }
 
 .materials-page__header {
@@ -14,19 +14,20 @@
   margin: 0 0 8px;
   font-size: 28px;
   font-weight: 700;
+  color: var(--color-text);
 }
 
 .materials-page__header p {
   margin: 0;
-  color: #64748b;
+  color: var(--color-text-secondary);
   line-height: 1.6;
 }
 
 .materials-page__section {
   margin: 24px 0;
   padding: 24px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
 }
 
@@ -34,18 +35,43 @@
   margin: 0 0 20px;
   font-size: 20px;
   font-weight: 650;
+  color: var(--color-text);
 }
 
 .materials-page__form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2.4fr) minmax(120px, 0.8fr) minmax(110px, 0.55fr);
+  gap: 12px 14px;
+  align-items: end;
+}
+
+.materials-page__inline-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 0.6fr);
   gap: 18px;
+  grid-column: 1 / -1;
 }
 
 .materials-page__field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
+  min-width: 0;
+}
+
+.materials-page__field--name {
+  grid-column: 1;
+}
+
+.materials-page__field--unit {
+  grid-column: 2;
+}
+
+.materials-page__field--minimum {
+  grid-column: 3;
+}
+
+.materials-page__field--compact {
   min-width: 0;
 }
 
@@ -54,8 +80,8 @@
 }
 
 .materials-page__field label {
-  color: #334155;
-  font-size: 14px;
+  color: var(--color-text);
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -64,20 +90,20 @@
 .materials-page__field textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 11px 12px;
-  color: #1f2937;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
+  padding: 8px 10px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
 }
 
 .materials-page__field textarea {
-  min-height: 90px;
+  min-height: 84px;
   resize: vertical;
 }
 
@@ -85,26 +111,45 @@
 .materials-page__field select:focus,
 .materials-page__field textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(30 90 156 / 12%);
 }
 
 .materials-page__button {
   width: fit-content;
-  padding: 11px 18px;
-  color: #fff;
-  background: #2563eb;
+  padding: 10px 16px;
+  color: var(--color-text-on-primary);
+  background: var(--color-primary);
   border: 0;
   border-radius: 7px;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s;
 }
 
+.materials-page__button--secondary {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.materials-page__button--secondary:hover:not(:disabled) {
+  background: var(--color-background);
+}
+
+.materials-page__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
 .materials-page__button:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--color-primary-dark);
 }
 
 .materials-page__button:disabled {
@@ -113,7 +158,7 @@
 }
 
 .materials-page__form .materials-page__button {
-  grid-column: 1 / -1;
+  grid-column: auto;
 }
 
 .materials-page__message {
@@ -124,15 +169,15 @@
 }
 
 .materials-page__message--error {
-  color: #b42318;
-  background: #fef3f2;
-  border: 1px solid #fecdca;
+  color: var(--color-danger);
+  background: rgba(211, 47, 47, 0.08);
+  border: 1px solid rgba(211, 47, 47, 0.18);
 }
 
 .materials-page__message--success {
-  color: #067647;
-  background: #ecfdf3;
-  border: 1px solid #abefc6;
+  color: var(--color-success);
+  background: rgba(46, 125, 50, 0.08);
+  border: 1px solid rgba(46, 125, 50, 0.18);
 }
 
 @media (max-width: 700px) {
@@ -153,6 +198,9 @@
     grid-template-columns: 1fr;
   }
 
+  .materials-page__field--name,
+  .materials-page__field--unit,
+  .materials-page__field--minimum,
   .materials-page__field--full,
   .materials-page__form .materials-page__button {
     grid-column: auto;
