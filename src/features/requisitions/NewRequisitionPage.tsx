@@ -40,6 +40,7 @@ export function NewRequisitionPage() {
   const [messageApi, contextHolder] = message.useMessage();
   const watchedItems = Form.useWatch("items", form) ?? [];
 
+  // Busca os produtos ativos e seus saldos para preencher a requisição.
   const loadMaterials = useCallback(async () => {
     try {
       const result = await api<{ materials: Material[] }>(
@@ -62,6 +63,7 @@ export function NewRequisitionPage() {
     void Promise.resolve().then(loadMaterials);
   }, [loadMaterials]);
 
+  // Envia os itens ao servidor, que registra a requisição sem movimentar o estoque.
   async function submit(values: { items: RequestItemInput[] }) {
     setSubmitting(true);
     setCreated(null);

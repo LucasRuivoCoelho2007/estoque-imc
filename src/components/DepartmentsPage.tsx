@@ -18,6 +18,7 @@ export function DepartmentsPage() {
   const [form] = Form.useForm()
   const [messageApi, contextHolder] = message.useMessage()
 
+  // Carrega e mantém sincronizada a lista de setores administráveis.
   const loadDepartments = useCallback(async () => {
     try {
       const result = await api<{ departments: Department[] }>('/departments')

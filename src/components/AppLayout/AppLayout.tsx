@@ -11,6 +11,7 @@ import {
 } from "../../features/requisitions/RequisitionsPage";
 import MaterialsPage from "../../features/materials/MaterialsPage";
 import StockPage from "../../features/stock/StockPage";
+import LowStockPage from "../../features/stock/LowStockPage";
 import EntriesPage from "../../features/entries/EntriesPage";
 import { colors } from "../../theme/colors";
 import type { AuthUser } from "../../App";
@@ -38,6 +39,7 @@ export function AppLayout({
           onSelect={setSelectedPage}
         />
 
+        {/* Direciona cada opção do menu à tela correspondente ao perfil. */}
         <Content
           className="app-shell__content"
           style={{
@@ -58,6 +60,8 @@ export function AppLayout({
             <MaterialsPage />
           ) : selectedPage === "pagestoque" ? (
             <StockPage />
+          ) : selectedPage === "alertas" ? (
+            <LowStockPage />
           ) : selectedPage === "entradas" ? (
             <EntriesPage />
           ) : (

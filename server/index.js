@@ -381,6 +381,7 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
 
+// Rotas administrativas para consultar, cadastrar e editar setores.
 const publicDepartmentSelect = `
   id, name, description, active, created_at AS "createdAt"
 `;
@@ -571,6 +572,26 @@ app.get("/api/materials", requireAuth, async (_req, res, next) => {
              updated_at AS "updatedAt"
         FROM materials
        ORDER BY name, id
+    `);
+
+    res.json({ materials: rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Retorna somente materiais ativos cujo saldo atingiu o limite mínimo configurado.
+app.get("/api/materials/low-stock", requireAuth, async (_req, res, next) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT id, name, unit, current_stock AS "currentStock",
+             minimum_stock AS "minimumStock",
+             minimum_stock - current_stock AS "missingQuantity"
+        FROM materials
+       WHERE active = true
+         AND minimum_stock > 0
+         AND current_stock <= minimum_stock
+       ORDER BY (minimum_stock - current_stock) DESC, name, id
     `);
 
     res.json({ materials: rows });

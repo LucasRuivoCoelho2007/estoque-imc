@@ -30,6 +30,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
   const [form] = Form.useForm()
   const [messageApi, contextHolder] = message.useMessage()
 
+  // Carrega os usuários e os setores usados na associação de cada conta.
   const loadUsers = useCallback(async () => {
     setLoading(true)
     setError('')

@@ -18,6 +18,7 @@ type Requisition = {
   items: RequisitionItem[];
 };
 
+// Compartilha a tabela detalhada entre a consulta pessoal e a do almoxarifado.
 function RequisitionList({
   endpoint,
   title,

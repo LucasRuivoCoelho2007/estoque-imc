@@ -110,6 +110,7 @@ export function Sidebar({
   selectedKey: string;
   onSelect: (key: string) => void;
 }) {
+  // Exibe a cada perfil somente as opções de requisição que ele pode usar.
   const allowedRequisitionItems =
     role === "requester"
       ? new Set(["nova-requisicao", "minhas-requisicoes"])
