@@ -1,3 +1,27 @@
 .app-sidebar__menu {
   border: none;
 }
+
+.app-sidebar__menu .ant-menu-title-content {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+.app-sidebar__notification-label {
+  display: inline-block;
+  font: inherit;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #fff !important;
+  padding-right: 14px;
+}
+
+.app-sidebar__menu .ant-menu-item-icon,
+.app-sidebar__menu .ant-menu-submenu-arrow {
+  color: #fff !important;
+}
+
+.app-sidebar__menu .ant-menu-submenu-arrow::before,
+.app-sidebar__menu .ant-menu-submenu-arrow::after {
+  background-color: #fff !important;
+}

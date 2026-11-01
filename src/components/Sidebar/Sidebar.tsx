@@ -1,4 +1,5 @@
-import { Layout, Menu } from "antd";
+import { useEffect, useState } from "react";
+import { Badge, Layout, Menu } from "antd";
 import {
   DashboardOutlined,
   InboxOutlined,
@@ -10,8 +11,8 @@ import {
   UserOutlined,
   TeamOutlined,
   SettingOutlined,
-  WarningOutlined,
 } from "@ant-design/icons";
+import { api } from "../../api";
 import { colors } from "../../theme/colors";
 import "./Sidebar.css";
 
@@ -42,7 +43,6 @@ const menuItems = [
       },
       {
         key: "alertas",
-        icon: <WarningOutlined />,
         label: "Alertas",
       },
     ],
@@ -110,6 +110,53 @@ export function Sidebar({
   selectedKey: string;
   onSelect: (key: string) => void;
 }) {
+  const [lowStockCount, setLowStockCount] = useState(0);
+  const [pendingRequisitionCount, setPendingRequisitionCount] = useState(0);
+  const canManageStock = ["admin", "stock_manager"].includes(role);
+
+  // Atualiza os contadores de estoque e requisições exibidos no menu.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadLowStockCount() {
+      try {
+        const result = await api<{ materials: { id: string }[] }>(
+          "/materials/low-stock",
+        );
+        if (!cancelled) setLowStockCount(result.materials.length);
+      } catch {
+        if (!cancelled) setLowStockCount(0);
+      }
+    }
+
+    async function loadPendingRequisitionCount() {
+      if (!canManageStock) {
+        setPendingRequisitionCount(0);
+        return;
+      }
+
+      try {
+        const result = await api<{ count: number }>(
+          "/requisitions/pending/count",
+        );
+        if (!cancelled) setPendingRequisitionCount(result.count);
+      } catch {
+        if (!cancelled) setPendingRequisitionCount(0);
+      }
+    }
+
+    void loadLowStockCount();
+    void loadPendingRequisitionCount();
+    const intervalId = window.setInterval(() => {
+      void loadLowStockCount();
+      void loadPendingRequisitionCount();
+    }, 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [canManageStock, selectedKey]);
+
   // Exibe a cada perfil somente as opções de requisição que ele pode usar.
   const allowedRequisitionItems =
     role === "requester"
@@ -118,13 +165,84 @@ export function Sidebar({
   const items = menuItems
     .filter((item) => role === "admin" || item.key !== "administracao")
     .map((item) => {
+      if (item.key === "estoque" && "children" in item) {
+        return {
+          ...item,
+          label: (
+            <Badge
+              count={lowStockCount}
+              overflowCount={99}
+              size="small"
+              offset={[8, 0]}
+            >
+              <span className="app-sidebar__notification-label">Estoque</span>
+            </Badge>
+          ),
+          children: item.children
+            ?.filter(
+              (child) =>
+                canManageStock || !["materiais", "entradas"].includes(child.key),
+            )
+            .map((child) =>
+              child.key === "alertas"
+                ? {
+                    ...child,
+                    label: (
+                      <Badge
+                        count={lowStockCount}
+                        overflowCount={99}
+                        size="small"
+                        offset={[8, 0]}
+                      >
+                        <span className="app-sidebar__notification-label">
+                          Alertas
+                        </span>
+                      </Badge>
+                    ),
+                  }
+                : child,
+            ),
+        };
+      }
       if (item.key !== "requisicoes" || !("children" in item)) return item;
       if (!item.children) return item;
       return {
         ...item,
-        children: item.children.filter((child) =>
-          allowedRequisitionItems.has(child.key),
+        label: canManageStock ? (
+          <Badge
+            count={pendingRequisitionCount}
+            overflowCount={99}
+            size="small"
+            offset={[8, 0]}
+          >
+            <span className="app-sidebar__notification-label">
+              Requisições
+            </span>
+          </Badge>
+        ) : (
+          item.label
         ),
+        children: item.children
+          .filter((child) => allowedRequisitionItems.has(child.key))
+          .map((child) =>
+            child.key === "pendentes" && canManageStock
+              ? {
+                  ...child,
+                  label: (
+                    <Badge
+                      count={pendingRequisitionCount}
+                      overflowCount={99}
+                      size="small"
+                      offset={[0, 0]}
+                    >
+                      <span className="app-sidebar__notification-label">
+                        Requisições recebidas
+                      </span>
+                    </Badge>
+                  ),
+                }
+              : child,
+          ),
       };
     });
 

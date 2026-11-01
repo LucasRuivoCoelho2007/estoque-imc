@@ -664,6 +664,23 @@ app.get(
   },
 );
 
+// Informa ao almoxarifado quantas requisições ainda estão pendentes.
+app.get(
+  "/api/requisitions/pending/count",
+  requireAuth,
+  requireStockManager,
+  async (_req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        "SELECT count(*)::int AS count FROM requisitions WHERE status = 'pending'",
+      );
+      res.json({ count: rows[0].count });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 // Administração e almoxarifado podem consultar as requisições, sem alterá-las.
 app.get(
   "/api/requisitions",

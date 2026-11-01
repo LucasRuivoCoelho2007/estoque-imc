@@ -27,6 +27,7 @@ export function AppLayout({
   onLogout: () => void;
 }) {
   const [selectedPage, setSelectedPage] = useState("dashboard");
+  const canManageStock = ["admin", "stock_manager"].includes(user.role);
 
   return (
     <Layout className="app-shell">
@@ -56,13 +57,13 @@ export function AppLayout({
             <MyRequisitionsPage />
           ) : selectedPage === "pendentes" && ["admin", "stock_manager"].includes(user.role) ? (
             <IncomingRequisitionsPage />
-          ) : selectedPage === "materiais" ? (
+          ) : selectedPage === "materiais" && canManageStock ? (
             <MaterialsPage />
           ) : selectedPage === "pagestoque" ? (
             <StockPage />
           ) : selectedPage === "alertas" ? (
             <LowStockPage />
-          ) : selectedPage === "entradas" ? (
+          ) : selectedPage === "entradas" && canManageStock ? (
             <EntriesPage />
           ) : (
             <div style={{ padding: 24 }}>
