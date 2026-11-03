@@ -1,24 +1,24 @@
 # Requisitos
 
-Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no código em 3 de novembro de 2026. “Implementado” quer dizer que existe uma tela ou uma função correspondente no código; não significa que passou por testes. “Parcial” quer dizer que só uma parte está pronta. “Especificado” quer dizer que está nos documentos do projeto, mas ainda não foi encontrado no sistema.
+Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no código em 3 de novembro de 2026. “A validar” indica que há código para a função, mas ela ainda precisa ser testada. “Parcial” indica que só uma parte está pronta. “Planejado” indica que a função está prevista nos documentos, mas ainda não foi encontrada no sistema.
 
 ## Funcionais
 
-| ID | Requisito | Prioridade | Situação no código | Evidência/observação |
-|---|---|---:|---|---|
-| RF01 | Autenticar usuários e encerrar sessão | Alta | Implementado | `server/index.js`; tela de login; sessões JWT em cookie e registro de auditoria |
-| RF02 | Administrar usuários e seus perfis | Alta | Parcial | Há funções administrativas e uma tela de usuários; falta conferir se todas as ações previstas estão cobertas |
-| RF03 | Cadastrar e consultar materiais, com unidade, saldo, mínimo e estado ativo | Alta | Implementado | `materials`; tela de materiais e estoque |
-| RF04 | Registrar entradas de materiais com quantidade, lote, validade e observação opcional, atualizando o saldo | Alta | Implementado | `POST /api/materials/entries` atualiza o lote, o saldo e o histórico juntos |
-| RF05 | Criar requisição com materiais e quantidades | Alta | Implementado | `POST /api/requisitions`; solicitante autenticado |
-| RF06 | Consultar as próprias requisições e respectivos estados | Alta | Implementado | `GET /api/requisitions/mine` |
-| RF07 | Analisar requisições e aprovar, aprovar parcialmente ou recusar | Alta | Especificado | Está nos documentos acadêmicos, mas a função não foi encontrada na API atual |
-| RF08 | Registrar separação/entrega e baixar estoque conforme quantidades aprovadas | Alta | Especificado | O banco tem tabelas de entrega e movimentação, mas não foi encontrado um fluxo de entrega no sistema |
-| RF09 | Consultar materiais ativos com saldo igual ou inferior ao mínimo configurado | Alta | Implementado | `GET /api/materials/low-stock`; tela de alertas atualizada sob demanda |
-| RF10 | Consultar histórico detalhado de requisições e movimentações | Média | Parcial | É possível consultar movimentações por material e há registros de auditoria; falta uma tela com o histórico completo |
-| RF11 | Gerar relatórios de estoque, requisições e movimentações | Média | Especificado | Está previsto no documento acadêmico, mas a tela e a função não foram encontradas |
-| RF12 | Administrar setores/departamentos | Alta | Implementado | Rotas protegidas para administrador e tela administrativa |
-| RF13 | Consultar materiais e lotes, incluindo validade | Média | Implementado | A tela de estoque mostra os lotes por data de validade e indica quando um lote venceu |
+| ID | Requisito | Caso de uso | Prioridade | Situação no código | Evidência/observação |
+|---|---|---|---:|---|---|
+| RF01 | Autenticar usuários e encerrar sessão | UC01 | Alta | A validar | `server/index.js`; tela de login; sessões JWT em cookie e registro de auditoria |
+| RF02 | Administrar usuários e seus perfis | UC02 | Alta | Parcial | Há funções administrativas e uma tela de usuários; falta conferir se todas as ações previstas estão cobertas |
+| RF03 | Cadastrar e consultar materiais, com unidade, saldo, mínimo e estado ativo | UC03 | Alta | A validar | `materials`; telas de materiais e estoque |
+| RF04 | Registrar entradas de materiais com quantidade, lote, validade e observação opcional, atualizando o saldo | UC04 | Alta | A validar | `POST /api/materials/entries` atualiza o lote, o saldo e o histórico juntos |
+| RF05 | Criar requisição com materiais e quantidades | UC05 | Alta | A validar | `POST /api/requisitions`; solicitante autenticado |
+| RF06 | Consultar as próprias requisições e respectivos estados | UC05 | Alta | A validar | `GET /api/requisitions/mine` |
+| RF07 | Analisar requisições e aprovar, aprovar parcialmente ou recusar | UC07 | Alta | Planejado | Está nos documentos acadêmicos, mas a função não foi encontrada na API atual |
+| RF08 | Registrar separação/entrega e baixar estoque conforme quantidades aprovadas | UC07 | Alta | Planejado | O banco tem tabelas de entrega e movimentação, mas não foi encontrado um fluxo de entrega no sistema |
+| RF09 | Consultar materiais ativos com saldo igual ou inferior ao mínimo configurado | UC06 | Alta | A validar | `GET /api/materials/low-stock`; tela de alertas atualizada sob demanda |
+| RF10 | Consultar histórico detalhado de requisições e movimentações | UC08 | Parcial | É possível consultar movimentações por material e há registros de auditoria; falta uma tela com o histórico completo |
+| RF11 | Gerar relatórios de estoque, requisições e movimentações | UC09 | Planejado | Está previsto no documento acadêmico, mas a tela e a função não foram encontradas |
+| RF12 | Administrar setores/departamentos | UC02 | Alta | A validar | Rotas protegidas para administrador e tela administrativa |
+| RF13 | Consultar materiais e lotes, incluindo validade | UC03 | Média | A validar | A tela de estoque mostra os lotes por data de validade e indica quando um lote venceu |
 
 ## Não funcionais e restrições registradas
 
@@ -29,7 +29,7 @@ Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no
 | RNF03 | Interface fácil de entender para os perfis do almoxarifado | É um objetivo do projeto; precisa ser avaliado com usuários |
 | RNF04 | Login, acesso conforme o perfil e proteção de senhas | O código usa bcrypt, cookie HttpOnly, JWT e checagem de perfil; os outros cuidados com dados precisam de avaliação |
 | RNF05 | Manter corretos os saldos do estoque | A entrada por lote atualiza os dados em conjunto; falta conferir os fluxos de saída e entrega |
-| RNF06 | Persistência relacional com PostgreSQL | Implementado, conforme `compose.yaml`, esquema e migrações |
+| RNF06 | Persistência relacional com PostgreSQL | A validar, conforme `compose.yaml`, esquema e migrações |
 
 ## Regras encontradas no código e no banco
 
@@ -39,6 +39,10 @@ Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no
 - Para registrar uma entrada, o material precisa estar ativo. A quantidade deve ser um número inteiro positivo e é preciso informar lote e validade. Entradas com o mesmo material, lote e validade são somadas ao mesmo lote.
 - Apenas `admin` pode administrar usuários e departamentos; `admin` e `stock_manager` podem executar operações de estoque.
 - O banco aceita estes estados de requisição: `pending`, `approved`, `rejected`, `fulfilled` e `cancelled`. As regras para passar de um estado a outro ainda precisam ser definidas e implementadas.
+
+## Relação entre requisitos e casos de uso
+
+Todos os requisitos funcionais RF01–RF13 estão ligados a pelo menos um caso de uso. Os casos de uso e seus fluxos estão descritos em [Casos de uso](../casos-de-uso/README.md). Quando o requisito ainda está planejado ou parcialmente implementado, essa situação também aparece na tabela acima.
 
 ## Critérios de aceite iniciais
 

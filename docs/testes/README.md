@@ -20,7 +20,7 @@ Este documento lista testes para o Estoque Maria Claro. Ainda não há resultado
 | CT05 | RF09 | Configurar materiais acima, no limite e abaixo do mínimo; incluir material inativo e mínimo zero | Só materiais ativos com mínimo positivo e saldo menor/igual ao mínimo aparecem | Planejado; sem execução registrada |
 | CT06 | RF05/RF06 | Criar requisição com um ou mais itens e consultar como solicitante diferente | Requisição é persistida e cada solicitante visualiza apenas as próprias | Planejado; sem execução registrada |
 | CT07 | RNF01/RNF02 | Percorrer telas principais em larguras 360, 768 e 1024 px e nos navegadores definidos | Conteúdo e ações principais permanecem acessíveis, sem sobreposições | Planejado; sem execução registrada |
-| CT08 | RF07/RF08/RF11 | Exercitar aprovação, recusa, entrega e emissão de relatórios após implementação | Transições e efeitos no saldo seguem regras aprovadas | Bloqueado por funcionalidade não localizada no código |
+| CT08 | RF07/RF08/RF11 | Exercitar aprovação, recusa, entrega e emissão de relatórios após implementação | Transições e efeitos no saldo seguem regras aprovadas | Planejado para depois da implementação |
 
 ## Registro de execução
 

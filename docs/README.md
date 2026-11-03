@@ -16,9 +16,9 @@ Esta pasta reúne os documentos do sistema de almoxarifado do Instituto Maria Cl
 | [continuidade](continuidade/README.md) | Resumo da versão do projeto analisada |
 | [backlog](backlog/README.md) | Lista de melhorias e funções que faltam |
 
-## Materiais recebidos
+## Fontes e referências do projeto
 
-Os diagramas e documentos originais estão guardados em [`assets/`](assets/). Os arquivos acadêmicos descrevem o que o projeto pretende fazer, mas isso não quer dizer que todas as funções já estejam prontas. O dicionário em Markdown descreve o banco usado pelo código atual; o PDF e a planilha são as versões recebidas pela equipe.
+Os diagramas e documentos de referência estão disponíveis em [`assets/`](assets/). Os arquivos acadêmicos descrevem o que o sistema pretende fazer, mas nem todas essas funções estão prontas. O dicionário em Markdown descreve o banco usado pelo código atual; o PDF e a planilha mostram uma versão anterior do modelo de dados.
 
 O modelo acadêmico Fatec ADS está na raiz desta pasta. Ele ajuda a formatar o trabalho acadêmico e complementa os documentos técnicos daqui.
 

@@ -1,25 +1,6 @@
 # Modelo de dados
 
-O diagrama abaixo mostra as tabelas encontradas no esquema inicial e nas migrações do projeto. Os nomes são os mesmos usados no PostgreSQL. O dicionário de dados enviado pela equipe está em `../assets/`; ele mostra uma versão anterior do banco e tem alguns campos que não existem no esquema atual.
-
-```mermaid
-erDiagram
-    departments ||--o{ users : possui
-    users ||--o{ requisitions : solicita
-    departments ||--o{ requisitions : recebe
-    users ||--o{ requisitions : revisa
-    requisitions ||--|{ requisition_items : contem
-    materials ||--o{ requisition_items : solicitado
-    requisitions ||--o{ deliveries : atende
-    users ||--o{ deliveries : registra
-    materials ||--o{ material_lots : possui
-    materials ||--o{ stock_movements : movimenta
-    material_lots o|--o{ stock_movements : referencia
-    deliveries o|--o{ stock_movements : origina
-    users ||--o{ stock_movements : registra
-    users ||--o{ auth_sessions : autentica
-    users ||--o{ audit_logs : executa
-```
+O diagrama entidade-relacionamento será incluído quando a versão final estiver disponível. Esta página mantém, por enquanto, a descrição das tabelas e dos campos usados pelo sistema. O dicionário de dados de referência está em `../assets/`; ele mostra uma versão anterior do banco e tem alguns campos que não existem no esquema atual.
 
 ## Entidades
 
@@ -42,5 +23,5 @@ As chaves estrangeiras mantêm os vínculos entre os registros. O banco impede a
 
 - Esquema: `db/init/001_schema.sql`.
 - Migrações: `db/migrations/002_auth_sessions_and_audit.sql` e `db/migrations/003_material_lots.sql`.
-- Fontes recebidas: `../assets/dicionario-dados-fonte.xlsx` e `../assets/dicionario-dados-fonte.pdf`.
+- Dicionário de dados de referência: `../assets/dicionario-dados-fonte.xlsx` e `../assets/dicionario-dados-fonte.pdf`.
 - O [dicionário de dados](dicionario-de-dados.md) lista os campos e as regras do banco atual.

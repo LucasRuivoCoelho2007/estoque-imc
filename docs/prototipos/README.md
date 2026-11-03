@@ -1,6 +1,6 @@
 # Interfaces e protótipos
 
-Entre os arquivos recebidos, não há protótipos de tela nem arquivos de design separados. O próprio sistema já tem telas implementadas, que mostram como a interface está hoje:
+O projeto não tem protótipos de tela nem arquivos de design separados. As telas implementadas mostram como a interface está hoje:
 
 | Tela/fluxo | Arquivo | Função |
 |---|---|---|

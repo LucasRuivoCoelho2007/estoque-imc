@@ -28,11 +28,11 @@ flowchart TB
 
 O sistema mantém a sessão por oito horas em um cookie `HttpOnly` com um token JWT. O servidor verifica se a sessão continua válida e se a conta está ativa. Há três perfis: `admin`, `stock_manager` e `requester`. Cada rota protegida verifica quem pode usá-la. As senhas são guardadas como hashes bcrypt. O servidor também usa Helmet e limita as tentativas de login.
 
-## Diagramas de domínio recebidos
+## Diagrama de classes do projeto
 
 ![Diagrama de classes fornecido pela equipe](../assets/diagrama-classes-dominio.png)
 
-**Fonte:** diagrama de classes enviado pela equipe. Ele mostra o modelo pensado para o trabalho e pode incluir partes que ainda não existem no banco atual. Para ver as tabelas usadas pelo sistema, consulte o [DER e dicionário de dados](../der/README.md).
+**Fonte:** diagrama de classes do projeto. Ele mostra o modelo previsto e pode incluir partes que ainda não existem no banco atual. As tabelas usadas pelo sistema estão no [DER e dicionário de dados](../der/README.md).
 
 ## Limites da versão documentada
 

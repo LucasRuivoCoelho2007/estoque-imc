@@ -126,4 +126,4 @@ As duas tabelas foram adicionadas pela migração `002_auth_sessions_and_audit.s
 
 ## Fonte de verdade
 
-Para saber como o banco funciona hoje, consulte o esquema e as migrações na pasta `db/`. A planilha e o PDF recebidos em `assets/` foram guardados como referências do trabalho, mas não correspondem por completo ao banco atual.
+O esquema e as migrações na pasta `db/` descrevem o banco atual. A planilha e o PDF em `assets/` mostram uma versão anterior e não correspondem por completo ao banco atual.
