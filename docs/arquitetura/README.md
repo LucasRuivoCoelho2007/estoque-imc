@@ -36,4 +36,4 @@ O sistema mantém a sessão por oito horas em um cookie `HttpOnly` com um token 
 
 ## Limites da versão documentada
 
-Não encontramos integração com outros sistemas nem aplicativo para celular. O sistema tem registros de auditoria, mas falta conferir quais ações ficam registradas. Relatórios, aprovação ou recusa e entrega de requisições ainda não foram encontrados no código.
+Relatórios, aprovação ou recusa e entrega de requisições ainda não foram encontrados no código.
