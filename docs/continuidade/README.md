@@ -1,17 +1,17 @@
-# Linha de base e continuidade
+# Versão atual e continuidade
 
-## Linha de base analisada
+## Versão analisada
 
 - **Produto:** Estoque Maria Claro, sistema de controle de almoxarifado do Instituto Maria Claro.
 - **Repositório/branch de referência:** `alerta-estoque-minimo`.
 - **Data da inspeção:** 2026-11-03.
-- **Estrutura técnica observada:** frontend React/TypeScript, API Express/Node.js, PostgreSQL, Docker Compose.
-- **Implementado observado:** autenticação e perfis; usuários e departamentos; cadastro/consulta de materiais; movimentos e entrada com lote; consulta de estoque e validade; criação/consulta de requisições; alertas de mínimo.
-- **Especificado, ainda sem fluxo correspondente localizado:** aprovação/recusa de requisições, entregas, relatórios e consulta consolidada do histórico.
+- **Tecnologias:** interface React/TypeScript, API Express/Node.js, PostgreSQL e Docker Compose.
+- **Funções encontradas no código:** login e perfis; usuários e setores; cadastro e consulta de materiais; movimentações e entradas com lote; consulta de estoque, validade e alertas; criação e consulta de requisições.
+- **Funções previstas, mas ainda não encontradas:** aprovar ou recusar requisições, registrar entregas, gerar relatórios e consultar um histórico completo.
 
 ## Evolução nesta documentação
 
-Esta linha de base foi preparada a partir do código e dos arquivos acadêmicos disponíveis. Não houve alteração do histórico de commits nem comparação com uma versão anterior ou com outra branch. A branch é uma referência técnica de contexto, não o nome do projeto.
+Este resumo foi feito com base no código e nos documentos acadêmicos disponíveis. Não comparamos esta versão com versões anteriores nem mudamos o histórico de commits. `alerta-estoque-minimo` é o nome da branch analisada, não o nome do projeto.
 
 ## Registro incremental
 
@@ -21,4 +21,4 @@ Esta linha de base foi preparada a partir do código e dos arquivos acadêmicos 
 
 ## Atualização futura
 
-Em novas etapas, registre commit/versão, autor ou equipe responsável quando confirmado, artefatos alterados, decisões, testes executados e funcionalidades descontinuadas. Não atribua contribuições individuais sem evidência do grupo.
+Nas próximas etapas, anote o commit ou versão, quem fez as mudanças quando isso estiver confirmado, os arquivos alterados, as decisões, os testes executados e as funções removidas. Não atribua mudanças a uma pessoa sem confirmação da equipe.

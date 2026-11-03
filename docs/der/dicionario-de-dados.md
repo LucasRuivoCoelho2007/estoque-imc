@@ -1,6 +1,6 @@
 # Dicionário de dados do esquema atual
 
-Tipos resumidos a partir do PostgreSQL. Todos os IDs são `bigint GENERATED ALWAYS AS IDENTITY`, salvo indicação diferente. `PK` significa chave primária, `FK` chave estrangeira e `UK` restrição única.
+Os tipos e campos abaixo vêm do esquema PostgreSQL do projeto. Todos os IDs são criados automaticamente como números `bigint`, salvo indicação diferente. `PK` indica a chave principal do registro, `FK` indica uma ligação com outra tabela e `UK` indica um valor que não pode se repetir.
 
 ## `departments`
 
@@ -49,7 +49,7 @@ Tipos resumidos a partir do PostgreSQL. Todos os IDs são `bigint GENERATED ALWA
 | current_quantity | integer | Não | Default 0, CHECK >= 0 | Quantidade atual do lote |
 | created_at | timestamptz | Não | Default `now()` | Data de criação |
 
-Restrição única composta: `(material_id, lot_number, expiration_date)`.
+O conjunto `(material_id, lot_number, expiration_date)` não pode se repetir. Assim, o mesmo material pode ter lotes diferentes, mas não pode ter dois registros iguais para o mesmo lote e validade.
 
 ## `requisitions`
 
@@ -122,8 +122,8 @@ Restrição única composta: `(material_id, lot_number, expiration_date)`.
 | details | jsonb | Não | Default `{}` | Detalhes estruturados da ação |
 | occurred_at | timestamptz | Não | Default `now()` | Data/hora do evento |
 
-As duas tabelas foram adicionadas pela migração `002_auth_sessions_and_audit.sql`. A migração também cria índices para consultas de sessão por usuário, eventos por data/ator e e-mail de usuário sem distinção de maiúsculas/minúsculas.
+As duas tabelas foram adicionadas pela migração `002_auth_sessions_and_audit.sql`. Ela também cria índices para agilizar buscas por usuário, data dos eventos e e-mail, sem diferenciar letras maiúsculas e minúsculas.
 
 ## Fonte de verdade
 
-O esquema e as migrações versionados em `db/` são a fonte de verdade para a versão do banco. A planilha e o PDF originais em `assets/` foram preservados como referências acadêmicas e não correspondem integralmente ao modelo atual.
+Para saber como o banco funciona hoje, consulte o esquema e as migrações na pasta `db/`. A planilha e o PDF recebidos em `assets/` foram guardados como referências do trabalho, mas não correspondem por completo ao banco atual.

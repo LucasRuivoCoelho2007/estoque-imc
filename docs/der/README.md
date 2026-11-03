@@ -1,6 +1,6 @@
 # Modelo de dados
 
-O DER abaixo representa as tabelas do esquema inicial e das migrações presentes no repositório analisado. Os nomes das tabelas e colunas são os nomes físicos usados no PostgreSQL. O dicionário de dados recebido pela equipe foi preservado em `../assets/`; ele descreve um modelo anterior e contém atributos que não aparecem no esquema vigente.
+O diagrama abaixo mostra as tabelas encontradas no esquema inicial e nas migrações do projeto. Os nomes são os mesmos usados no PostgreSQL. O dicionário de dados enviado pela equipe está em `../assets/`; ele mostra uma versão anterior do banco e tem alguns campos que não existem no esquema atual.
 
 ```mermaid
 erDiagram
@@ -34,13 +34,13 @@ erDiagram
 - `auth_sessions`: sessões com identificador de token, validade e revogação (migração 002).
 - `audit_logs`: eventos de auditoria com autor, ação, alvo, detalhes JSON e data (migração 002).
 
-## Integridade e exclusão
+## Regras dos dados
 
-Chaves estrangeiras preservam vínculos históricos com política `RESTRICT`, exceto itens de requisição, que são removidos em cascata com sua requisição. O banco restringe perfis, estados, tipos de movimento e quantidades por `CHECK`. A operação de entrada com lote agrupa alterações em transação.
+As chaves estrangeiras mantêm os vínculos entre os registros. O banco impede a exclusão de alguns registros que ainda têm relações; itens de uma requisição são removidos junto com ela. Também limita os perfis, estados, tipos de movimentação e quantidades aceitos. Ao registrar uma entrada por lote, o sistema salva as mudanças juntas.
 
 ## Referências
 
 - Esquema: `db/init/001_schema.sql`.
 - Migrações: `db/migrations/002_auth_sessions_and_audit.sql` e `db/migrations/003_material_lots.sql`.
 - Fontes recebidas: `../assets/dicionario-dados-fonte.xlsx` e `../assets/dicionario-dados-fonte.pdf`.
-- O dicionário em [dicionario-de-dados.md](dicionario-de-dados.md) lista os atributos atuais e as restrições relevantes.
+- O [dicionário de dados](dicionario-de-dados.md) lista os campos e as regras do banco atual.

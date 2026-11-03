@@ -1,18 +1,18 @@
 # Backlog de evolução
 
-Este backlog resume o trabalho relacionado a requisitos ainda não concluídos ou cuja validação não está registrada. As prioridades são sugestões de organização com base no fluxo de almoxarifado e devem ser confirmadas pela equipe. `Implementado` não significa testado.
+Esta lista reúne funções que faltam e partes do sistema que ainda precisam ser testadas. As prioridades são sugestões e devem ser confirmadas pela equipe. “Implementado” quer dizer que há código para a função, mas não que ela já foi testada.
 
 | ID | Item | Prioridade | Situação | Critério de aceite |
 |---|---|---|---|---|
 | PB01 | Validar login, logout, expiração e revogação de sessão | Alta | A validar | Casos CT01 executados e evidências anexadas |
-| PB02 | Completar e validar gestão de usuários e departamentos | Alta | Parcial | Perfis autorizados concluem as operações definidas; tentativa sem permissão é negada |
+| PB02 | Completar e testar a gestão de usuários e setores | Alta | Parcial | Pessoas com acesso autorizado conseguem fazer as operações definidas; outras não conseguem |
 | PB03 | Validar cadastro e consulta de materiais | Alta | Implementado, validação pendente | Casos CT03 executados com resultados registrados |
-| PB04 | Validar entrada, lote, validade e consistência de saldo | Alta | Implementado, validação pendente | Casos CT04 confirmam consistência transacional e rejeição de entradas inválidas |
-| PB05 | Implementar decisão de requisição total, parcial ou recusa | Alta | Não localizado | Estado, quantidades aprovadas e justificativa são persistidos conforme regras acordadas |
-| PB06 | Implementar registro de entrega e baixa de estoque | Alta | Não localizado | Entrega registrada e saída vinculada à requisição e ao saldo, sem inconsistência |
-| PB07 | Consolidar histórico e auditoria acessível aos perfis autorizados | Média | Parcial | Usuário autorizado consulta operações com data, ator, material e quantidade conforme escopo definido |
+| PB04 | Testar entradas, lotes, validade e atualização do saldo | Alta | Implementado, falta testar | Os testes CT04 confirmam a atualização correta do estoque e a recusa de dados inválidos |
+| PB05 | Permitir aprovação total ou parcial e recusa de requisições | Alta | Não encontrado | O sistema salva a decisão, as quantidades aprovadas e o motivo, conforme as regras combinadas |
+| PB06 | Registrar entrega e atualizar o saldo do estoque | Alta | Não encontrado | A entrega fica ligada à requisição e o saldo é atualizado corretamente |
+| PB07 | Reunir o histórico de movimentações e auditoria | Média | Parcial | Usuários autorizados conseguem consultar data, responsável, material e quantidade das operações definidas |
 | PB08 | Criar relatórios de estoque, requisições e movimentos | Média | Não localizado | Relatórios acordados exibem dados corretos e filtros definidos |
 | PB09 | Validar responsividade e compatibilidade entre navegadores | Média | Planejado | CT07 executado nos tamanhos e navegadores definidos, com evidências |
-| PB10 | Planejar e conduzir avaliação de usabilidade com orientação acadêmica | Média | Planejado | Método aprovado, tarefas realizadas e resultados registrados de forma apropriada |
+| PB10 | Planejar e realizar uma avaliação de facilidade de uso com a orientação | Média | Planejado | Método combinado, tarefas realizadas e resultados registrados |
 
-Use este arquivo como registro de pendências; detalhe regras de aprovação e baixa em requisitos/decisões antes de implementar PB05 e PB06.
+Use esta lista para acompanhar o que falta. Antes de fazer PB05 e PB06, combine e registre as regras de aprovação e de atualização do estoque em requisitos e decisões.

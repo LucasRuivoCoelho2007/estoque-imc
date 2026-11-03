@@ -1,6 +1,6 @@
 # Interfaces e protótipos
 
-Não foi localizado um conjunto separado de protótipos navegáveis ou arquivos de design entre os materiais recebidos. O repositório já contém telas implementadas, que servem como referência atual da interface:
+Entre os arquivos recebidos, não há protótipos de tela nem arquivos de design separados. O próprio sistema já tem telas implementadas, que mostram como a interface está hoje:
 
 | Tela/fluxo | Arquivo | Função |
 |---|---|---|
@@ -12,4 +12,4 @@ Não foi localizado um conjunto separado de protótipos navegáveis ou arquivos 
 | Alertas de estoque mínimo | `src/features/stock/LowStockPage.tsx` | Acompanhamento de materiais no mínimo ou abaixo |
 | Requisições | `src/features/requisitions/NewRequisitionPage.tsx`, `src/features/requisitions/RequisitionsPage.tsx` | Criação e consulta pelo solicitante |
 
-Os diagramas acadêmicos preservados em `../assets/` explicam o domínio, mas não representam um protótipo de tela. Capturas de interface podem ser acrescentadas aqui quando forem produzidas para uma versão identificada.
+Os diagramas acadêmicos em `../assets/` mostram as partes e funções do sistema, mas não são desenhos das telas. Quando houver capturas de tela, elas podem ser guardadas aqui junto com a versão do sistema em que foram feitas.

@@ -1,13 +1,13 @@
 # Plano de validação
 
-Este documento define verificações para o Estoque Maria Claro. Nenhum resultado de teste é declarado nesta versão; os cenários abaixo estão planejados e precisam ser executados em ambiente identificado antes de serem marcados como aprovados.
+Este documento lista testes para o Estoque Maria Claro. Ainda não há resultados registrados. Execute cada teste em um ambiente descrito abaixo antes de marcá-lo como aprovado.
 
 ## Escopo e ambiente
 
-- **Versão de referência:** branch `alerta-estoque-minimo`, snapshot analisado em 2026-11-03.
-- **Ambiente:** a preencher na execução (sistema operacional, navegador, versões, configuração de banco e commit).
-- **Dados de teste:** usar usuários e materiais sintéticos; não registrar credenciais reais ou dados pessoais.
-- **Limitação atual:** não há evidências anexadas de execução automatizada ou avaliação com usuários.
+- **Versão de referência:** branch `alerta-estoque-minimo`, conferida em 2026-11-03.
+- **Ambiente:** preencher ao executar (sistema operacional, navegador, versões, banco usado e commit).
+- **Dados de teste:** use usuários e materiais fictícios. Não inclua senhas reais nem dados pessoais.
+- **Estado atual:** não foram anexados resultados de testes automáticos nem de avaliação com usuários.
 
 ## Casos de validação planejados
 
@@ -24,8 +24,8 @@ Este documento define verificações para o Estoque Maria Claro. Nenhum resultad
 
 ## Registro de execução
 
-Ao executar cada caso, registre data, commit, ambiente, dados sintéticos, passos, resultado observado, situação e caminho da evidência. Use estados `Planejado`, `Aprovado`, `Falhou` ou `Bloqueado`. Não altere o estado para `Aprovado` sem resultado observado.
+Ao executar cada teste, anote a data, o commit, o ambiente, os dados usados, os passos, o resultado e onde a evidência foi salva. Use os estados `Planejado`, `Aprovado`, `Falhou` ou `Bloqueado`. Marque como aprovado somente depois de observar o resultado.
 
 ## Avaliação com usuários
 
-A avaliação de usabilidade é pertinente ao objetivo acadêmico. O método, participantes, instrumento e cuidados de dados precisam ser definidos com a orientação antes de qualquer coleta. Até haver execução, a avaliação deve permanecer identificada como planejada.
+A avaliação de facilidade de uso pode ajudar no trabalho acadêmico. Combine com a orientação o método, quem vai participar, as perguntas e como os dados serão tratados antes de começar. Até lá, mantenha essa avaliação como planejada.
