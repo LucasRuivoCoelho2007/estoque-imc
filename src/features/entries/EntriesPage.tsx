@@ -5,7 +5,11 @@ import "./EntriesPage.css";
 type Material = {
   id: number;
   name: string;
-  unit: string;
+  unit_type: "measure" | "size";
+  unit: string | null;
+  unit_amount: number | null;
+  size: string | null;
+  perishable: boolean;
   active: boolean;
 };
 
@@ -37,11 +41,7 @@ export default function MaterialEntriesPage() {
             ? (data.materials as Material[])
             : [];
 
-        const activeMaterials = materialList.filter(
-          (material) => material.active,
-        );
-
-        setMaterials(activeMaterials);
+        setMaterials(materialList.filter((material) => material.active));
       } catch (err) {
         setError(
           err instanceof Error
@@ -60,6 +60,43 @@ export default function MaterialEntriesPage() {
     (material) => String(material.id) === materialId,
   );
 
+  function formatMaterial(material: Material) {
+    const presentation =
+      material.unit_type === "size"
+        ? material.size
+        : `${Number(material.unit_amount)} ${material.unit}`;
+
+    return `${material.name} (${presentation})`;
+  }
+
+  function formatExpirationInput(value: string) {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  }
+
+  function parseExpirationDate(value: string) {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+    if (!match) return null;
+
+    const [, dayText, monthText, yearText] = match;
+    const day = Number(dayText);
+    const month = Number(monthText);
+    const year = Number(yearText);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      return null;
+    }
+
+    return `${yearText}-${monthText}-${dayText}`;
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -67,7 +104,7 @@ export default function MaterialEntriesPage() {
 
     const parsedQuantity = Number(quantity);
 
-    if (!materialId) {
+    if (!selectedMaterial) {
       setError("Selecione um material.");
       return;
     }
@@ -82,17 +119,30 @@ export default function MaterialEntriesPage() {
       return;
     }
 
-    if (!expirationDate) {
-      setError("Informe a data de validade.");
+    const parsedExpirationDate = parseExpirationDate(expirationDate);
+
+    if (selectedMaterial.perishable && !expirationDate) {
+      setError("Informe a data de validade deste material.");
       return;
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    if (selectedMaterial.perishable && expirationDate) {
+      if (!parsedExpirationDate) {
+        setError("Informe uma data válida no formato dd/mm/aaaa.");
+        return;
+      }
 
-    if (new Date(`${expirationDate}T00:00:00`) < today) {
-      setError("A validade não pode ser uma data passada.");
-      return;
+      const today = new Date();
+      const todayIso = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0"),
+      ].join("-");
+
+      if (parsedExpirationDate < todayIso) {
+        setError("A validade não pode ser uma data passada.");
+        return;
+      }
     }
 
     try {
@@ -104,7 +154,9 @@ export default function MaterialEntriesPage() {
           material_id: Number(materialId),
           quantity: parsedQuantity,
           lot_number: lotNumber.trim(),
-          expiration_date: expirationDate,
+          expiration_date: selectedMaterial.perishable
+            ? parsedExpirationDate
+            : null,
           notes: notes.trim() || null,
         }),
       });
@@ -126,6 +178,16 @@ export default function MaterialEntriesPage() {
     }
   }
 
+  function clearForm() {
+    setMaterialId("");
+    setQuantity("");
+    setLotNumber("");
+    setExpirationDate("");
+    setNotes("");
+    setError("");
+    setSuccess("");
+  }
+
   return (
     <main className="material-entries-page">
       <header className="material-entries-page__header">
@@ -138,7 +200,7 @@ export default function MaterialEntriesPage() {
       <section className="material-entries-page__panel">
         <h2>Dados da entrada</h2>
         <p className="material-entries-page__description">
-          Preencha os campos abaixo para adicionar quantidades ao estoque.
+          A quantidade representa o número de unidades ou embalagens recebidas.
         </p>
 
         {error && (
@@ -169,13 +231,16 @@ export default function MaterialEntriesPage() {
               <select
                 id="entry-material"
                 value={materialId}
-                onChange={(event) => setMaterialId(event.target.value)}
+                onChange={(event) => {
+                  setMaterialId(event.target.value);
+                  setExpirationDate("");
+                }}
                 required
               >
                 <option value="">Selecione um material</option>
                 {materials.map((material) => (
                   <option key={material.id} value={material.id}>
-                    {material.name}
+                    {formatMaterial(material)}
                   </option>
                 ))}
               </select>
@@ -183,8 +248,7 @@ export default function MaterialEntriesPage() {
 
             <div className="material-entries-page__field">
               <label htmlFor="entry-quantity">
-                Quantidade recebida
-                {selectedMaterial ? ` (${selectedMaterial.unit})` : ""}
+                Quantidade recebida (unidades)
               </label>
               <input
                 id="entry-quantity"
@@ -211,16 +275,23 @@ export default function MaterialEntriesPage() {
               />
             </div>
 
-            <div className="material-entries-page__field">
-              <label htmlFor="entry-expiration">Data de validade</label>
-              <input
-                id="entry-expiration"
-                type="date"
-                value={expirationDate}
-                onChange={(event) => setExpirationDate(event.target.value)}
-                required
-              />
-            </div>
+            {selectedMaterial?.perishable && (
+              <div className="material-entries-page__field">
+                <label htmlFor="entry-expiration">Data de validade *</label>
+                <input
+                  id="entry-expiration"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="dd/mm/aaaa"
+                  maxLength={10}
+                  value={expirationDate}
+                  onChange={(event) =>
+                    setExpirationDate(formatExpirationInput(event.target.value))
+                  }
+                  required
+                />
+              </div>
+            )}
 
             <div className="material-entries-page__field material-entries-page__field--full">
               <label htmlFor="entry-notes">Observações (opcional)</label>
@@ -238,15 +309,7 @@ export default function MaterialEntriesPage() {
                 type="button"
                 className="material-entries-page__cancel"
                 disabled={saving}
-                onClick={() => {
-                  setMaterialId("");
-                  setQuantity("");
-                  setLotNumber("");
-                  setExpirationDate("");
-                  setNotes("");
-                  setError("");
-                  setSuccess("");
-                }}
+                onClick={clearForm}
               >
                 Limpar campos
               </button>
