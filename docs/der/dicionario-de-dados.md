@@ -53,6 +53,8 @@ O conjunto `(material_id, lot_number, expiration_date)` não pode se repetir. As
 
 ## `requisitions`
 
+Criada pela migração `db/migrations/004_requisitions.sql`, ligada aos usuários e setores existentes.
+
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
 | id | bigint | Não | PK | Identificador da requisição |
@@ -65,6 +67,8 @@ O conjunto `(material_id, lot_number, expiration_date)` não pode se repetir. As
 | created_at / updated_at | timestamptz | Não | Default `now()` | Datas de criação e atualização |
 
 ## `requisition_items`
+
+Criada pela migração `db/migrations/004_requisitions.sql`, ligada às requisições e aos materiais existentes.
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|

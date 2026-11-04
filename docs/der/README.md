@@ -8,8 +8,8 @@ O diagrama entidade-relacionamento será incluído quando a versão final estive
 - `users`: pessoas usuárias, credencial em hash, perfil, estado ativo e vínculo opcional a departamento.
 - `materials`: catálogo de materiais, unidade, saldo atual, mínimo e estado ativo.
 - `material_lots`: lote e validade de um material, com quantidade não negativa. A combinação de material, número do lote e validade é única.
-- `requisitions`: solicitação de um usuário para um departamento, com estado e dados de revisão.
-- `requisition_items`: materiais e quantidades positivas solicitadas; material não se repete na mesma requisição.
+- `requisitions`: solicitação de um usuário para um departamento, com estado e dados de revisão (migração `004_requisitions.sql`).
+- `requisition_items`: materiais e quantidades positivas solicitadas; material não se repete na mesma requisição (migração `004_requisitions.sql`).
 - `deliveries`: registro de atendimento de uma requisição por responsável, com horário, estado e observações.
 - `stock_movements`: entradas, saídas ou ajustes positivos vinculados ao material e ao usuário; entrega e lote são referências opcionais.
 - `auth_sessions`: sessões com identificador de token, validade e revogação (migração 002).
