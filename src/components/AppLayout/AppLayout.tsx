@@ -13,6 +13,7 @@ import MaterialsPage from "../../features/materials/MaterialsPage";
 import StockPage from "../../features/stock/StockPage";
 import LowStockPage from "../../features/stock/LowStockPage";
 import EntriesPage from "../../features/entries/EntriesPage";
+import { DashboardPage } from "../../features/dashboard/DashboardPage";
 import { colors } from "../../theme/colors";
 import type { AuthUser } from "../../App";
 import "./AppLayout.css";
@@ -142,7 +143,13 @@ export function AppLayout({
           className="app-shell__content"
           style={{ backgroundColor: colors.background }}
         >
-          {selectedPage === "usuarios" && user.role === "admin" ? (
+          {selectedPage === "dashboard" ? (
+            <DashboardPage
+              userName={user.name}
+              role={user.role}
+              onNavigate={navigateToPage}
+            />
+          ) : selectedPage === "usuarios" && user.role === "admin" ? (
             <UsersPage currentUserId={user.id} />
           ) : selectedPage === "setores" && user.role === "admin" ? (
             <DepartmentsPage />
@@ -163,11 +170,7 @@ export function AppLayout({
           ) : selectedPage === "entradas" && canManageStock ? (
             <EntriesPage />
           ) : (
-            <div style={{ padding: 24 }}>
-              {selectedPage === "dashboard"
-                ? "Dashboard"
-                : "Módulo ainda não implementado."}
-            </div>
+            <div style={{ padding: 24 }}>Módulo ainda não implementado.</div>
           )}
         </Content>
       </Layout>
