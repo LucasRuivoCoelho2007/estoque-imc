@@ -159,6 +159,11 @@
   color: var(--color-secondary);
 }
 
+.stock-page__status--expiring {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .stock-page__status--inactive {
   background: rgba(211, 47, 47, 0.08);
   color: var(--color-danger);

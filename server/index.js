@@ -281,7 +281,13 @@ app.post(
       return res.status(400).json({ message: "Número do lote inválido." });
     }
 
-    if (!expiration_date) {
+    if (
+      expiration_date !== null &&
+      expiration_date !== undefined &&
+      (typeof expiration_date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(expiration_date) ||
+        Number.isNaN(Date.parse(`${expiration_date}T00:00:00`)))
+    ) {
       return res.status(400).json({ message: "Data de validade inválida." });
     }
 
@@ -293,7 +299,7 @@ app.post(
 
         // Verifica se o material existe e está ativo
         const found = await client.query(
-          "SELECT id, name FROM materials WHERE id = $1 AND active = true FOR UPDATE",
+          "SELECT id, name, perishable FROM materials WHERE id = $1 AND active = true FOR UPDATE",
           [material_id],
         );
 
@@ -304,13 +310,24 @@ app.post(
           });
         }
 
+        if (found.rows[0].perishable && !expiration_date) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            message: "Informe a data de validade deste material.",
+          });
+        }
+
         // 1. Insere ou atualiza o lote na tabela material_lots
         // Se já existir o mesmo material com o mesmo lote e mesma validade, soma a quantidade
         const lotResult = await client.query(
           `
           INSERT INTO material_lots (material_id, lot_number, expiration_date, current_quantity)
           VALUES ($1, $2, $3, $4)
-          ON CONFLICT (material_id, lot_number, expiration_date)
+          ON CONFLICT (
+            material_id,
+            lot_number,
+            (COALESCE(expiration_date, DATE '9999-12-31'))
+          )
           DO UPDATE SET current_quantity = material_lots.current_quantity + EXCLUDED.current_quantity
           RETURNING id, current_quantity
           `,
@@ -566,7 +583,8 @@ function requireStockManager(req, res, next) {
 app.get("/api/materials", requireAuth, async (_req, res, next) => {
   try {
     const { rows } = await pool.query(`
-      SELECT id, name, description, unit,
+      SELECT id, name, description, unit_type, unit, unit_amount, size,
+             perishable,
              current_stock, minimum_stock, active,
              created_at AS "createdAt",
              updated_at AS "updatedAt"
@@ -846,12 +864,45 @@ app.post(
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const description =
       typeof body.description === "string" ? body.description.trim() : "";
-    const unit = typeof body.unit === "string" ? body.unit.trim() : "";
+    const unitType = body.unit_type;
+    const unit = typeof body.unit === "string" ? body.unit.trim() : null;
+    const unitAmount = body.unit_amount;
+    const size = typeof body.size === "string" ? body.size.trim() : null;
+    const perishable = body.perishable;
     const minimumStock = body.minimum_stock;
 
-    if (!name || name.length > 160 || !unit || unit.length > 30) {
+    if (!name || name.length > 160) {
       return res.status(400).json({
-        message: "Informe um nome e uma unidade válidos.",
+        message: "Informe um nome válido para o material.",
+      });
+    }
+
+    if (unitType === "measure") {
+      if (
+        !["kg", "g", "L", "ml"].includes(unit) ||
+        typeof unitAmount !== "number" ||
+        !Number.isFinite(unitAmount) ||
+        unitAmount <= 0
+      ) {
+        return res.status(400).json({
+          message: "Informe uma unidade de medida e um conteúdo válidos.",
+        });
+      }
+    } else if (unitType === "size") {
+      if (!["P", "M", "G", "GG", "XG", "XXG"].includes(size)) {
+        return res.status(400).json({
+          message: "Selecione um tamanho válido para o material.",
+        });
+      }
+    } else {
+      return res.status(400).json({
+        message: "A classificação do material deve ser measure ou size.",
+      });
+    }
+
+    if (typeof perishable !== "boolean") {
+      return res.status(400).json({
+        message: "Informe se o material possui validade.",
       });
     }
 
@@ -870,14 +921,27 @@ app.post(
 
         const { rows } = await client.query(
           `
-        INSERT INTO materials (name, description, unit, minimum_stock)
-        VALUES ($1, $2, $3, $4)
-        RETURNING id, name, description, unit,
+        INSERT INTO materials (
+          name, description, unit_type, unit, unit_amount, size,
+          perishable, minimum_stock
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING id, name, description, unit_type, unit, unit_amount, size,
+                  perishable,
                   current_stock, minimum_stock, active,
                   created_at AS "createdAt",
                   updated_at AS "updatedAt"
       `,
-          [name, description || null, unit, minimumStock],
+          [
+            name,
+            description || null,
+            unitType,
+            unitType === "measure" ? unit : null,
+            unitType === "measure" ? unitAmount : null,
+            unitType === "size" ? size : null,
+            perishable,
+            minimumStock,
+          ],
         );
 
         const material = rows[0];
@@ -904,6 +968,155 @@ app.post(
     }
   },
 );
+
+app.patch(
+  "/api/materials/:id",
+  requireAuth,
+  requireStockManager,
+  async (req, res, next) => {
+    const materialId = Number(req.params.id);
+    if (!Number.isSafeInteger(materialId) || materialId <= 0) {
+      return res.status(400).json({ message: "ID do material inválido." });
+    }
+
+    const body = req.body ?? {};
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const description =
+      typeof body.description === "string" ? body.description.trim() : "";
+    const unitType = body.unit_type;
+    const unit = typeof body.unit === "string" ? body.unit.trim() : null;
+    const unitAmount = body.unit_amount;
+    const size = typeof body.size === "string" ? body.size.trim() : null;
+    const perishable = body.perishable;
+    const minimumStock = body.minimum_stock;
+
+    if (!name || name.length > 160) {
+      return res.status(400).json({
+        message: "Informe um nome válido para o material.",
+      });
+    }
+
+    if (unitType === "measure") {
+      if (
+        !["kg", "g", "L", "ml"].includes(unit) ||
+        typeof unitAmount !== "number" ||
+        !Number.isFinite(unitAmount) ||
+        unitAmount <= 0
+      ) {
+        return res.status(400).json({
+          message: "Informe uma unidade de medida e um conteúdo válidos.",
+        });
+      }
+    } else if (unitType === "size") {
+      if (!["P", "M", "G", "GG", "XG", "XXG"].includes(size)) {
+        return res.status(400).json({
+          message: "Selecione um tamanho válido para o material.",
+        });
+      }
+    } else {
+      return res.status(400).json({
+        message: "A classificação do material deve ser measure ou size.",
+      });
+    }
+
+    if (typeof perishable !== "boolean") {
+      return res.status(400).json({
+        message: "Informe se o material possui validade.",
+      });
+    }
+
+    if (!Number.isSafeInteger(minimumStock) || minimumStock < 0) {
+      return res.status(400).json({
+        message:
+          "O estoque mínimo deve ser um número inteiro maior ou igual a zero.",
+      });
+    }
+
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const { rows } = await client.query(
+          `
+            UPDATE materials
+               SET name = $2,
+                   description = $3,
+                   unit_type = $4,
+                   unit = $5,
+                   unit_amount = $6,
+                   size = $7,
+                   perishable = $8,
+                   minimum_stock = $9,
+                   updated_at = now()
+             WHERE id = $1
+         RETURNING id, name, description, unit_type, unit, unit_amount, size,
+                   perishable, current_stock, minimum_stock, active,
+                   created_at AS "createdAt",
+                   updated_at AS "updatedAt"
+          `,
+          [
+            materialId,
+            name,
+            description || null,
+            unitType,
+            unitType === "measure" ? unit : null,
+            unitType === "measure" ? unitAmount : null,
+            unitType === "size" ? size : null,
+            perishable,
+            minimumStock,
+          ],
+        );
+
+        if (!rows[0]) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ message: "Material não encontrado." });
+        }
+
+        await writeAudit(
+          client,
+          req.user.id,
+          "materials.update",
+          "material",
+          materialId,
+          { name },
+        );
+        await client.query("COMMIT");
+        res.json({ material: rows[0] });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.get("/api/materials/:id/lots", requireAuth, async (req, res, next) => {
+  const materialId = Number(req.params.id);
+
+  if (!Number.isSafeInteger(materialId) || materialId <= 0) {
+    return res.status(400).json({ message: "ID do material inválido." });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `
+        SELECT id, material_id, lot_number, expiration_date, current_quantity
+          FROM material_lots
+         WHERE material_id = $1
+         ORDER BY expiration_date ASC NULLS LAST, id
+      `,
+      [materialId],
+    );
+
+    res.json(rows);
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Registra uma entrada ou saída e atualiza o saldo.
 app.post(

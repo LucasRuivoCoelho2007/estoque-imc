@@ -6,7 +6,10 @@ type Material = {
   id: number;
   name: string;
   description?: string | null;
-  unit: string;
+  unit_type: "measure" | "size";
+  unit: string | null;
+  unit_amount: number | null;
+  size: string | null;
   current_stock: number;
   minimum_stock: number;
   active: boolean;
@@ -16,7 +19,7 @@ type MaterialLot = {
   id: number;
   material_id?: number;
   lot_number: string;
-  expiration_date: string;
+  expiration_date: string | null;
   current_quantity: number;
 };
 
@@ -68,7 +71,9 @@ export default function StockPage() {
       const data = await api<MaterialLot[]>(`/materials/${material.id}/lots`);
 
       const orderedLots = [...data].sort((a, b) =>
-        a.expiration_date.localeCompare(b.expiration_date),
+        (a.expiration_date ?? "9999-12-31").localeCompare(
+          b.expiration_date ?? "9999-12-31",
+        ),
       );
 
       setLots(orderedLots);
@@ -91,21 +96,44 @@ export default function StockPage() {
     material.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  function formatDate(date: string) {
+  function formatDate(date: string | null) {
     if (!date) return "Não informada";
 
     const [year, month, day] = date.slice(0, 10).split("-");
     return `${day}/${month}/${year}`;
   }
 
-  function isExpired(date: string) {
+  function formatPresentation(material: Material) {
+    if (material.unit_type === "size") {
+      return material.size ?? "";
+    }
+
+    return `${Number(material.unit_amount)} ${material.unit ?? ""}`;
+  }
+
+  function isExpired(date: string | null) {
     if (!date) return false;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    return date.slice(0, 10) < getTodayIso();
+  }
 
-    const expiration = new Date(`${date.slice(0, 10)}T00:00:00`);
-    return expiration < today;
+  function isExpiringSoon(date: string | null) {
+    if (!date || isExpired(date)) return false;
+
+    const expirationTime = Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
+    const todayTime = Date.parse(`${getTodayIso()}T00:00:00Z`);
+    const daysUntilExpiration = (expirationTime - todayTime) / 86_400_000;
+
+    return daysUntilExpiration <= 7;
+  }
+
+  function getTodayIso() {
+    const today = new Date();
+    return [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, "0"),
+      String(today.getDate()).padStart(2, "0"),
+    ].join("-");
   }
 
   return (
@@ -157,7 +185,7 @@ export default function StockPage() {
               <thead>
                 <tr>
                   <th>Material</th>
-                  <th>Unidade</th>
+                  <th>Apresentação</th>
                   <th>Quantidade atual</th>
                   <th>Estoque mínimo</th>
                   <th>Situação</th>
@@ -175,7 +203,7 @@ export default function StockPage() {
                       )}
                     </td>
 
-                    <td>{material.unit}</td>
+                    <td>{formatPresentation(material)}</td>
                     <td>{material.current_stock}</td>
                     <td>{material.minimum_stock}</td>
 
@@ -220,7 +248,7 @@ export default function StockPage() {
               <h2>Lotes de {selectedMaterial.name}</h2>
               <p>
                 Estoque total registrado: {selectedMaterial.current_stock}{" "}
-                {selectedMaterial.unit}
+                un. ({formatPresentation(selectedMaterial)})
               </p>
             </div>
 
@@ -260,16 +288,25 @@ export default function StockPage() {
                       <td>{lot.lot_number}</td>
                       <td>{formatDate(lot.expiration_date)}</td>
                       <td>
-                        {lot.current_quantity} {selectedMaterial.unit}
+                        {lot.current_quantity} un. (
+                        {formatPresentation(selectedMaterial)})
                       </td>
                       <td>
                         {isExpired(lot.expiration_date) ? (
                           <span className="stock-page__status stock-page__status--inactive">
                             Vencido
                           </span>
-                        ) : (
+                        ) : isExpiringSoon(lot.expiration_date) ? (
+                          <span className="stock-page__status stock-page__status--expiring">
+                            Vence em até 7 dias
+                          </span>
+                        ) : lot.expiration_date ? (
                           <span className="stock-page__status stock-page__status--ok">
                             Dentro da validade
+                          </span>
+                        ) : (
+                          <span className="stock-page__status stock-page__status--ok">
+                            Sem validade
                           </span>
                         )}
                       </td>
