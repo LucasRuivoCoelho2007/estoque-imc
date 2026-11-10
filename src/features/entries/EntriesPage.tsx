@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { CheckOutlined, LoadingOutlined } from "@ant-design/icons";
 import { api } from "../../api";
+import { useLoadingComplete } from "../../hooks/useLoadingComplete";
 import "./EntriesPage.css";
 
 type Material = {
@@ -24,6 +26,10 @@ export default function MaterialEntriesPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const {
+    showComplete: showLoadComplete,
+    markComplete: markMaterialsLoadComplete,
+  } = useLoadingComplete();
 
   useEffect(() => {
     async function loadMaterials() {
@@ -49,12 +55,13 @@ export default function MaterialEntriesPage() {
             : "Não foi possível carregar os materiais.",
         );
       } finally {
+        markMaterialsLoadComplete();
         setLoading(false);
       }
     }
 
     void loadMaterials();
-  }, []);
+  }, [markMaterialsLoadComplete]);
 
   const selectedMaterial = materials.find(
     (material) => String(material.id) === materialId,
@@ -217,112 +224,126 @@ export default function MaterialEntriesPage() {
 
         {loading ? (
           <p className="material-entries-page__message">
-            Carregando materiais...
-          </p>
-        ) : materials.length === 0 ? (
-          <p className="material-entries-page__message">
-            Não existem materiais ativos para registrar uma entrada. Cadastre um
-            material primeiro.
+            <LoadingOutlined spin /> Carregando materiais...
           </p>
         ) : (
-          <form className="material-entries-page__form" onSubmit={handleSubmit}>
-            <div className="material-entries-page__field">
-              <label htmlFor="entry-material">Material</label>
-              <select
-                id="entry-material"
-                value={materialId}
-                onChange={(event) => {
-                  setMaterialId(event.target.value);
-                  setExpirationDate("");
-                }}
-                required
-              >
-                <option value="">Selecione um material</option>
-                {materials.map((material) => (
-                  <option key={material.id} value={material.id}>
-                    {formatMaterial(material)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="material-entries-page__field">
-              <label htmlFor="entry-quantity">
-                Quantidade recebida (unidades)
-              </label>
-              <input
-                id="entry-quantity"
-                type="number"
-                min="1"
-                step="1"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-                placeholder="Ex.: 50"
-                required
-              />
-            </div>
-
-            <div className="material-entries-page__field">
-              <label htmlFor="entry-lot">Número do lote</label>
-              <input
-                id="entry-lot"
-                type="text"
-                maxLength={100}
-                value={lotNumber}
-                onChange={(event) => setLotNumber(event.target.value)}
-                placeholder="Ex.: LT-2026-001"
-                required
-              />
-            </div>
-
-            {selectedMaterial?.perishable && (
-              <div className="material-entries-page__field">
-                <label htmlFor="entry-expiration">Data de validade *</label>
-                <input
-                  id="entry-expiration"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="dd/mm/aaaa"
-                  maxLength={10}
-                  value={expirationDate}
-                  onChange={(event) =>
-                    setExpirationDate(formatExpirationInput(event.target.value))
-                  }
-                  required
-                />
-              </div>
+          <>
+            {showLoadComplete && (
+              <p className="material-entries-page__message">
+                <CheckOutlined />
+              </p>
             )}
-
-            <div className="material-entries-page__field material-entries-page__field--full">
-              <label htmlFor="entry-notes">Observações (opcional)</label>
-              <textarea
-                id="entry-notes"
-                rows={3}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Informações adicionais sobre o recebimento..."
-              />
-            </div>
-
-            <div className="material-entries-page__actions">
-              <button
-                type="button"
-                className="material-entries-page__cancel"
-                disabled={saving}
-                onClick={clearForm}
+            {materials.length === 0 ? (
+              <p className="material-entries-page__message">
+                Não existem materiais ativos para registrar uma entrada.
+                Cadastre um material primeiro.
+              </p>
+            ) : (
+              <form
+                className="material-entries-page__form"
+                onSubmit={handleSubmit}
               >
-                Limpar campos
-              </button>
+                <div className="material-entries-page__field">
+                  <label htmlFor="entry-material">Material</label>
+                  <select
+                    id="entry-material"
+                    value={materialId}
+                    onChange={(event) => {
+                      setMaterialId(event.target.value);
+                      setExpirationDate("");
+                    }}
+                    required
+                  >
+                    <option value="">Selecione um material</option>
+                    {materials.map((material) => (
+                      <option key={material.id} value={material.id}>
+                        {formatMaterial(material)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <button
-                type="submit"
-                className="material-entries-page__submit"
-                disabled={saving}
-              >
-                {saving ? "Registrando..." : "Registrar entrada"}
-              </button>
-            </div>
-          </form>
+                <div className="material-entries-page__field">
+                  <label htmlFor="entry-quantity">
+                    Quantidade recebida (unidades)
+                  </label>
+                  <input
+                    id="entry-quantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={quantity}
+                    onChange={(event) => setQuantity(event.target.value)}
+                    placeholder="Ex.: 50"
+                    required
+                  />
+                </div>
+
+                <div className="material-entries-page__field">
+                  <label htmlFor="entry-lot">Número do lote</label>
+                  <input
+                    id="entry-lot"
+                    type="text"
+                    maxLength={100}
+                    value={lotNumber}
+                    onChange={(event) => setLotNumber(event.target.value)}
+                    placeholder="Ex.: LT-2026-001"
+                    required
+                  />
+                </div>
+
+                {selectedMaterial?.perishable && (
+                  <div className="material-entries-page__field">
+                    <label htmlFor="entry-expiration">Data de validade *</label>
+                    <input
+                      id="entry-expiration"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="dd/mm/aaaa"
+                      maxLength={10}
+                      value={expirationDate}
+                      onChange={(event) =>
+                        setExpirationDate(
+                          formatExpirationInput(event.target.value),
+                        )
+                      }
+                      required
+                    />
+                  </div>
+                )}
+
+                <div className="material-entries-page__field material-entries-page__field--full">
+                  <label htmlFor="entry-notes">Observações (opcional)</label>
+                  <textarea
+                    id="entry-notes"
+                    rows={3}
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    placeholder="Informações adicionais sobre o recebimento..."
+                  />
+                </div>
+
+                <div className="material-entries-page__actions">
+                  <button
+                    type="button"
+                    className="material-entries-page__cancel"
+                    disabled={saving}
+                    onClick={clearForm}
+                  >
+                    Limpar campos
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="material-entries-page__submit"
+                    disabled={saving}
+                  >
+                    {saving ? "Registrando..." : "Registrar entrada"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
         )}
       </section>
     </main>

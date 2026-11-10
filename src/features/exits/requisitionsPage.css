@@ -1,0 +1,349 @@
+.requisitions-page {
+  width: 100%;
+  padding: 24px;
+  color: var(--color-text);
+}
+
+.requisitions-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.requisitions-page__header h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.requisitions-page__header p,
+.requisitions-page__section-header p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.requisitions-page__section {
+  margin-bottom: 24px;
+  padding: 22px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.requisitions-page__section-header {
+  margin-bottom: 22px;
+}
+
+.requisitions-page__section-header h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.requisitions-page__message {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.requisitions-page__message--error {
+  color: var(--color-danger);
+  background: rgba(211, 47, 47, 0.08);
+  border: 1px solid rgba(211, 47, 47, 0.18);
+}
+
+.requisitions-page__message--success {
+  color: var(--color-success);
+  background: rgba(46, 125, 50, 0.08);
+  border: 1px solid rgba(46, 125, 50, 0.18);
+}
+
+.requisitions-page__items {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.requisitions-page__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 38px;
+  align-items: start;
+  gap: 14px;
+  padding: 16px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.requisitions-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.requisitions-page__field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.requisitions-page__field input,
+.requisitions-page__field select,
+.requisitions-page__field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.requisitions-page__field textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.requisitions-page__field input:focus,
+.requisitions-page__field select:focus,
+.requisitions-page__field textarea:focus {
+  border-color: var(--color-primary);
+}
+
+.requisitions-page__stock {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.requisitions-page__remove {
+  width: 36px;
+  height: 36px;
+  margin-top: 25px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.requisitions-page__remove:hover:not(:disabled) {
+  background: rgba(211, 47, 47, 0.08);
+}
+
+.requisitions-page__remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.requisitions-page__add {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border: 1px dashed var(--color-primary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.requisitions-page__add:hover {
+  background: rgba(0, 100, 180, 0.06);
+}
+
+.requisitions-page__field--notes {
+  margin-top: 22px;
+}
+
+.requisitions-page__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.requisitions-page__submit {
+  min-height: 40px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.requisitions-page__submit:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.requisitions-page__submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.requisitions-page__empty {
+  padding: 18px 0 4px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.requisitions-page__list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.requisitions-page__card {
+  padding: 17px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+}
+
+.requisitions-page__card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.requisitions-page__card-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.requisitions-page__number {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.requisitions-page__date {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.requisitions-page__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.requisitions-page__status--pending {
+  background: rgba(237, 164, 36, 0.13);
+  color: #a66b00;
+}
+
+.requisitions-page__status--approved {
+  background: rgba(46, 125, 50, 0.12);
+  color: #2e7d32;
+}
+
+.requisitions-page__status--rejected {
+  background: rgba(211, 47, 47, 0.1);
+  color: #c62828;
+}
+
+.requisitions-page__status--fulfilled {
+  background: rgba(25, 118, 210, 0.12);
+  color: #1976d2;
+}
+
+.requisitions-page__status--cancelled {
+  background: rgba(120, 120, 120, 0.12);
+  color: var(--color-text-secondary);
+}
+
+.requisitions-page__requested-items {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.requisitions-page__requested-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.requisitions-page__requested-item strong {
+  white-space: nowrap;
+}
+
+.requisitions-page__notes {
+  margin: 15px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.requisitions-page__notes strong {
+  color: var(--color-text);
+}
+
+@media (max-width: 700px) {
+  .requisitions-page {
+    padding: 16px;
+  }
+
+  .requisitions-page__header h1 {
+    font-size: 23px;
+  }
+
+  .requisitions-page__section {
+    padding: 16px;
+  }
+
+  .requisitions-page__item {
+    grid-template-columns: minmax(0, 1fr) 38px;
+    gap: 12px;
+  }
+
+  .requisitions-page__field--material {
+    grid-column: 1 / -1;
+  }
+
+  .requisitions-page__field--quantity {
+    grid-column: 1;
+  }
+
+  .requisitions-page__remove {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 24px;
+  }
+
+  .requisitions-page__actions {
+    flex-direction: column;
+  }
+
+  .requisitions-page__submit {
+    width: 100%;
+  }
+
+  .requisitions-page__card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

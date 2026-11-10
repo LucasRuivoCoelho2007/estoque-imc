@@ -1,4 +1,5 @@
 import {
+  Button,
   Dropdown,
   Layout,
   Space,
@@ -7,6 +8,8 @@ import {
 
 import {
   LogoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
 } from '@ant-design/icons'
 
 import { colors } from '../../theme/colors'
@@ -23,7 +26,17 @@ const userMenuItems = [
   },
 ]
 
-export function Header({ user, onLogout }: { user: { name: string }; onLogout: () => void }) {
+export function Header({
+  user,
+  onLogout,
+  sidebarCollapsed,
+  onToggleSidebar,
+}: {
+  user: { name: string }
+  onLogout: () => void
+  sidebarCollapsed: boolean
+  onToggleSidebar: () => void
+}) {
   return (
     <AntHeader
       className="app-header"
@@ -32,13 +45,23 @@ export function Header({ user, onLogout }: { user: { name: string }; onLogout: (
         borderBottom: `1px solid ${colors.primaryDark}`,
       }}
     >
-      <Text
-        strong
-        className="app-header__title"
-        style={{ color: colors.textOnPrimary }}
-      >
-        Sistema de Estoque
-      </Text>
+      <Space size="middle" className="app-header__brand">
+        <Button
+          type="text"
+          className="app-header__sidebar-toggle"
+          icon={sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          aria-label={sidebarCollapsed ? 'Abrir menu lateral' : 'Recolher menu lateral'}
+          title={sidebarCollapsed ? 'Abrir menu lateral' : 'Recolher menu lateral'}
+          onClick={onToggleSidebar}
+        />
+        <Text
+          strong
+          className="app-header__title"
+          style={{ color: colors.textOnPrimary }}
+        >
+          Sistema de Estoque
+        </Text>
+      </Space>
 
       <Space size="large">
         <Dropdown

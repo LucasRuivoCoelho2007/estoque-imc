@@ -136,10 +136,12 @@ export function Sidebar({
   role,
   selectedKey,
   onSelect,
+  collapsed,
 }: {
   role: string;
   selectedKey: string;
   onSelect: (key: string) => void;
+  collapsed: boolean;
 }) {
   const [lowStockCount, setLowStockCount] = useState(0);
   const [pendingRequisitionCount, setPendingRequisitionCount] = useState(0);
@@ -286,6 +288,8 @@ export function Sidebar({
   return (
     <Sider
       collapsible
+      collapsed={collapsed}
+      trigger={null}
       width={240}
       collapsedWidth={72}
       style={{ backgroundColor: colors.sidebar }}
