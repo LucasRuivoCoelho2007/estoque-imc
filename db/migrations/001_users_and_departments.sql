@@ -1,3 +1,4 @@
+-- These tables must exist before auth, stock, and requisition migrations.
 CREATE TABLE IF NOT EXISTS departments (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name        varchar(120) NOT NULL UNIQUE,
