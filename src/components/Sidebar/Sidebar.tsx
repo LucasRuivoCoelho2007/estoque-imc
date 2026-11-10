@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Badge, Layout, Menu } from "antd";
+import { Badge, Button, Layout, Menu } from "antd";
 import {
   DashboardOutlined,
   InboxOutlined,
@@ -12,6 +12,7 @@ import {
   TeamOutlined,
   SettingOutlined,
   WarningOutlined,
+  LogoutOutlined,
 } from "@ant-design/icons";
 import { api } from "../../api";
 import { colors } from "../../theme/colors";
@@ -97,8 +98,6 @@ const roleMenuPermissions: Record<string, string[]> = {
     "entradas",
     "alertas",
     "requisicoes",
-    "nova-requisicao",
-    "minhas-requisicoes",
     "pendentes",
     "entregas",
     "historico",
@@ -137,11 +136,13 @@ export function Sidebar({
   selectedKey,
   onSelect,
   collapsed,
+  onLogout,
 }: {
   role: string;
   selectedKey: string;
   onSelect: (key: string) => void;
   collapsed: boolean;
+  onLogout: () => void;
 }) {
   const [lowStockCount, setLowStockCount] = useState(0);
   const [pendingRequisitionCount, setPendingRequisitionCount] = useState(0);
@@ -292,6 +293,7 @@ export function Sidebar({
       trigger={null}
       width={240}
       collapsedWidth={72}
+      className="app-sidebar"
       style={{ backgroundColor: colors.sidebar }}
     >
       <Menu
@@ -304,6 +306,16 @@ export function Sidebar({
         style={{ backgroundColor: colors.sidebar }}
         theme="light"
       />
+      <Button
+        type="text"
+        className="app-sidebar__logout"
+        icon={<LogoutOutlined />}
+        onClick={onLogout}
+        aria-label="Sair da conta"
+        title="Sair da conta"
+      >
+        {!collapsed && "Sair da conta"}
+      </Button>
     </Sider>
   );
 }

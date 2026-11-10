@@ -60,7 +60,7 @@ function RequisitionList({
       title: "Nº",
       dataIndex: "id",
       key: "id",
-      render: (id: string) => `#${id}`,
+      render: (id: string) => id,
     },
     ...(showRequester
       ? [{ title: "Solicitante", dataIndex: "requesterName", key: "requesterName" }]

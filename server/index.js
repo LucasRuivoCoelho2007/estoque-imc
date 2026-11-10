@@ -119,7 +119,7 @@ function requireAdmin(req, res, next) {
   if (req.user?.role !== "admin") {
     return res
       .status(403)
-      .json({ message: "Apenas administradores podem gerenciar usuários." });
+      .json({ message: "Apenas administradores podem gerenciar este recurso." });
   }
   next();
 }
@@ -400,6 +400,15 @@ function requireStockManager(req, res, next) {
   next();
 }
 
+function requireRequester(req, res, next) {
+  if (req.user?.role !== "requester") {
+    return res.status(403).json({
+      message: "Apenas solicitantes podem criar e consultar suas requisições.",
+    });
+  }
+  next();
+}
+
 // Lista os materiais cadastrados.
 app.get("/api/materials", requireAuth, async (_req, res, next) => {
   try {
@@ -419,40 +428,121 @@ app.get("/api/materials", requireAuth, async (_req, res, next) => {
   }
 });
 
-app.get("/api/requisitions", requireAuth, async (req, res, next) => {
+app.get("/api/materials/low-stock", requireAuth, async (_req, res, next) => {
   try {
-    const { rows } = await pool.query(
-      `
-        SELECT r.id, r.status, r.notes, r.created_at,
-               u.name AS requester_name, d.name AS department_name,
-               COALESCE(
-                 json_agg(
-                   json_build_object(
-                     'material_id', ri.material_id::text,
-                     'material_name', ri.material_name,
-                     'unit', ri.unit,
-                     'quantity', ri.quantity
-                   )
-                   ORDER BY ri.id
-                 ) FILTER (WHERE ri.id IS NOT NULL),
-                 '[]'::json
-               ) AS items
-          FROM requisitions r
-          JOIN users u ON u.id = r.requester_id
-          LEFT JOIN departments d ON d.id = r.department_id
-          LEFT JOIN requisition_items ri ON ri.requisition_id = r.id
-         WHERE r.requester_id = $1
-         GROUP BY r.id, u.name, d.name
-         ORDER BY r.created_at DESC, r.id DESC
-      `,
-      [req.user.id],
-    );
+    const { rows } = await pool.query(`
+      SELECT id::text, name,
+             CASE WHEN unit_type = 'size' THEN size ELSE unit END AS unit,
+             current_stock AS "currentStock",
+             minimum_stock AS "minimumStock",
+             minimum_stock - current_stock AS "missingQuantity"
+        FROM materials
+       WHERE active = true
+         AND minimum_stock > 0
+         AND current_stock <= minimum_stock
+       ORDER BY (minimum_stock - current_stock) DESC, name, id
+    `);
 
-    res.json({ requisitions: rows });
+    res.json({ materials: rows });
   } catch (error) {
     next(error);
   }
 });
+
+function requisitionListSql(whereClause = "") {
+  return `
+    SELECT r.id::text AS id,
+           r.status,
+           r.created_at AS "createdAt",
+           requester.name AS "requesterName",
+           d.name AS "departmentName",
+           COALESCE(
+             json_agg(json_build_object(
+               'materialId', m.id::text,
+               'name', m.name,
+               'unit', CASE WHEN m.unit_type = 'size' THEN m.size ELSE m.unit END,
+               'quantity', ri.quantity
+             ) ORDER BY m.name) FILTER (WHERE ri.id IS NOT NULL),
+             '[]'::json
+           ) AS items
+      FROM requisitions r
+      JOIN users requester ON requester.id = r.requester_id
+      JOIN departments d ON d.id = r.department_id
+      LEFT JOIN requisition_items ri ON ri.requisition_id = r.id
+      LEFT JOIN materials m ON m.id = ri.material_id
+      ${whereClause}
+     GROUP BY r.id, requester.name, d.name
+     ORDER BY r.created_at ASC, r.id ASC
+  `;
+}
+
+app.get(
+  "/api/requisitions/mine",
+  requireAuth,
+  requireRequester,
+  async (req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        requisitionListSql("WHERE r.requester_id = $1"),
+        [req.user.id],
+      );
+      res.json({ requisitions: rows });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.get(
+  "/api/requisitions/pending/count",
+  requireAuth,
+  requireStockManager,
+  async (_req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        "SELECT count(*)::int AS count FROM requisitions WHERE status = 'pending'",
+      );
+      res.json({ count: rows[0].count });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.get(
+  "/api/requisitions",
+  requireAuth,
+  requireStockManager,
+  async (_req, res, next) => {
+    try {
+      const { rows } = await pool.query(requisitionListSql());
+      res.json({ requisitions: rows });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.get(
+  "/api/requisitions/materials",
+  requireAuth,
+  requireRequester,
+  async (_req, res, next) => {
+    try {
+      const { rows } = await pool.query(`
+        SELECT id::text, name,
+               CASE WHEN unit_type = 'size' THEN size ELSE unit END AS unit,
+               current_stock AS "currentStock"
+          FROM materials
+         WHERE active = true
+         ORDER BY name, id
+      `);
+      res.json({ materials: rows });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 app.get("/api/dashboard", requireAuth, async (req, res, next) => {
   try {
@@ -527,132 +617,152 @@ app.get("/api/dashboard", requireAuth, async (req, res, next) => {
   }
 });
 
-app.post("/api/requisitions", requireAuth, async (req, res, next) => {
-  const { items, notes } = req.body ?? {};
-
-  if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
-    return res.status(400).json({
-      message: "Adicione entre 1 e 100 materiais à requisição.",
-    });
-  }
-
-  if (
-    notes !== undefined &&
-    notes !== null &&
-    (typeof notes !== "string" || notes.length > 1000)
-  ) {
-    return res.status(400).json({ message: "Observação inválida." });
-  }
-
-  const parsedItems = [];
-  for (const item of items) {
-    if (
-      !Number.isSafeInteger(item?.material_id) ||
-      item.material_id <= 0 ||
-      !Number.isSafeInteger(item?.quantity) ||
-      item.quantity <= 0
-    ) {
+app.post(
+  "/api/requisitions",
+  requireAuth,
+  requireRequester,
+  async (req, res, next) => {
+    const { items } = req.body ?? {};
+    if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
       return res.status(400).json({
-        message:
-          "Cada material deve ter um ID válido e uma quantidade inteira maior que zero.",
+        message: "Adicione entre 1 e 100 produtos à requisição.",
       });
     }
 
-    parsedItems.push({
-      materialId: item.material_id,
-      quantity: item.quantity,
-    });
-  }
-
-  const materialIds = parsedItems.map((item) => item.materialId);
-  if (new Set(materialIds).size !== materialIds.length) {
-    return res.status(400).json({
-      message: "Não é possível adicionar o mesmo material mais de uma vez.",
-    });
-  }
-
-  try {
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-
-      const { rows: materials } = await client.query(
-        `
-          SELECT id, name,
-                 CASE WHEN unit_type = 'size' THEN size ELSE unit END AS unit
-            FROM materials
-           WHERE id = ANY($1::bigint[]) AND active = true
-           ORDER BY id
-           FOR SHARE
-        `,
-        [materialIds],
-      );
-
-      if (materials.length !== materialIds.length) {
-        await client.query("ROLLBACK");
+    const normalizedItems = [];
+    const seenMaterialIds = new Set();
+    for (const item of items) {
+      const materialId = Number(item?.materialId);
+      const quantity = Number(item?.quantity);
+      if (!Number.isSafeInteger(materialId) || materialId <= 0) {
+        return res.status(400).json({ message: "Selecione um produto válido." });
+      }
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
         return res.status(400).json({
-          message: "Um ou mais materiais não existem ou estão inativos.",
+          message: "A quantidade deve ser um inteiro maior que zero.",
         });
       }
-
-      const { rows: requisitions } = await client.query(
-        `
-          INSERT INTO requisitions (requester_id, department_id, notes)
-          SELECT id, department_id, $2
-            FROM users
-           WHERE id = $1 AND active = true
-          RETURNING id, status, notes, created_at
-        `,
-        [req.user.id, typeof notes === "string" ? notes.trim() || null : null],
-      );
-
-      if (!requisitions[0]) {
-        await client.query("ROLLBACK");
-        return res.status(401).json({ message: "Usuário não está ativo." });
+      if (seenMaterialIds.has(materialId)) {
+        return res.status(400).json({
+          message: "Cada produto pode aparecer apenas uma vez na requisição.",
+        });
       }
-
-      const requisition = requisitions[0];
-      for (const item of parsedItems) {
-        const material = materials.find(
-          (entry) => Number(entry.id) === item.materialId,
-        );
-        await client.query(
-          `
-            INSERT INTO requisition_items
-              (requisition_id, material_id, material_name, unit, quantity)
-            VALUES ($1, $2, $3, $4, $5)
-          `,
-          [
-            requisition.id,
-            item.materialId,
-            material.name,
-            material.unit,
-            item.quantity,
-          ],
-        );
-      }
-
-      await writeAudit(
-        client,
-        req.user.id,
-        "requisitions.create",
-        "requisition",
-        requisition.id,
-        { item_count: parsedItems.length },
-      );
-
-      await client.query("COMMIT");
-      res.status(201).json({ requisition });
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
+      seenMaterialIds.add(materialId);
+      normalizedItems.push({ materialId, quantity });
     }
-  } catch (error) {
-    next(error);
-  }
-});
+
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const { rows: requesterRows } = await client.query(
+          `SELECT u.department_id AS "departmentId", d.name AS "departmentName"
+             FROM users u
+             JOIN departments d ON d.id = u.department_id AND d.active = true
+            WHERE u.id = $1 AND u.active = true
+            FOR SHARE OF u, d`,
+          [req.user.id],
+        );
+        if (!requesterRows[0]) {
+          await client.query("ROLLBACK");
+          return res.status(409).json({
+            message:
+              "Seu usuário precisa estar vinculado a um setor ativo para criar uma requisição.",
+          });
+        }
+
+        const materialIds = normalizedItems.map((item) => item.materialId);
+        const { rows: materials } = await client.query(
+          `SELECT id, name,
+                  CASE WHEN unit_type = 'size' THEN size ELSE unit END AS unit,
+                  current_stock AS "currentStock"
+             FROM materials
+            WHERE id = ANY($1::bigint[]) AND active = true
+            FOR SHARE`,
+          [materialIds],
+        );
+        if (materials.length !== normalizedItems.length) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            message:
+              "Um ou mais produtos não estão disponíveis. Atualize a lista e tente novamente.",
+          });
+        }
+
+        const exceedsStock = normalizedItems.some((item) => {
+          const material = materials.find(
+            (entry) => String(entry.id) === String(item.materialId),
+          );
+          return item.quantity > material.currentStock;
+        });
+        if (exceedsStock) {
+          await client.query("ROLLBACK");
+          return res.status(409).json({
+            message:
+              "A quantidade solicitada excede o estoque disponível. Atualize os saldos e tente novamente.",
+          });
+        }
+
+        const { rows } = await client.query(
+          `INSERT INTO requisitions(requester_id, department_id)
+           VALUES ($1, $2)
+           RETURNING id, status, created_at AS "createdAt"`,
+          [req.user.id, requesterRows[0].departmentId],
+        );
+        const requisition = rows[0];
+        for (const item of normalizedItems) {
+          await client.query(
+            `INSERT INTO requisition_items(requisition_id, material_id, quantity)
+             VALUES ($1, $2, $3)`,
+            [requisition.id, item.materialId, item.quantity],
+          );
+        }
+
+        const availability = normalizedItems.map((item) => {
+          const material = materials.find(
+            (entry) => String(entry.id) === String(item.materialId),
+          );
+          return {
+            materialId: String(material.id),
+            name: material.name,
+            unit: material.unit,
+            requestedQuantity: item.quantity,
+            availableQuantity: material.currentStock,
+          };
+        });
+        await writeAudit(
+          client,
+          req.user.id,
+          "requisitions.create",
+          "requisition",
+          requisition.id,
+          {
+            itemCount: normalizedItems.length,
+            departmentId: String(requesterRows[0].departmentId),
+          },
+        );
+        await client.query("COMMIT");
+        res.status(201).json({
+          requisition: {
+            ...requisition,
+            requesterId: req.user.id,
+            requesterName: req.user.name,
+            departmentName: requesterRows[0].departmentName,
+            items: availability,
+          },
+          availability,
+        });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 // Cadastra um material novo.
 app.post(
@@ -1076,6 +1186,150 @@ app.get("/api/materials/:id/movements", requireAuth, async (req, res, next) => {
   }
 });
 
+app.get("/api/departments", requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id::text, name, description, active,
+              created_at AS "createdAt"
+         FROM departments
+        ORDER BY name, id`,
+    );
+    res.json({ departments: rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post(
+  "/api/departments",
+  requireAuth,
+  requireAdmin,
+  async (req, res, next) => {
+    const body = req.body ?? {};
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const description =
+      typeof body.description === "string" ? body.description.trim() : "";
+    if (!name || name.length > 50) {
+      return res.status(400).json({ message: "Informe um nome de setor válido." });
+    }
+    if (
+      (body.description !== undefined &&
+        body.description !== null &&
+        typeof body.description !== "string") ||
+      description.length > 255
+    ) {
+      return res.status(400).json({ message: "A descrição deve ter até 255 caracteres." });
+    }
+
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const { rows } = await client.query(
+          `INSERT INTO departments(name, description)
+           VALUES ($1, $2)
+           RETURNING id::text, name, description, active,
+                     created_at AS "createdAt"`,
+          [name, description || null],
+        );
+        await writeAudit(
+          client,
+          req.user.id,
+          "departments.create",
+          "department",
+          rows[0].id,
+          { name },
+        );
+        await client.query("COMMIT");
+        res.status(201).json({ department: rows[0] });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.patch(
+  "/api/departments/:id",
+  requireAuth,
+  requireAdmin,
+  async (req, res, next) => {
+    const departmentId = Number(req.params.id);
+    if (!Number.isSafeInteger(departmentId) || departmentId <= 0) {
+      return res.status(400).json({ message: "ID do setor inválido." });
+    }
+
+    const body = req.body ?? {};
+    if (
+      body.name !== undefined &&
+      (typeof body.name !== "string" ||
+        !body.name.trim() ||
+        body.name.trim().length > 50)
+    ) {
+      return res.status(400).json({ message: "Informe um nome de setor válido." });
+    }
+    if (
+      body.description !== undefined &&
+      body.description !== null &&
+      (typeof body.description !== "string" || body.description.length > 255)
+    ) {
+      return res.status(400).json({ message: "A descrição deve ter até 255 caracteres." });
+    }
+    if (body.name === undefined && body.description === undefined) {
+      return res.status(400).json({ message: "Informe os campos para atualizar." });
+    }
+
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const { rows } = await client.query(
+          `UPDATE departments
+              SET name = COALESCE($2, name),
+                  description = CASE WHEN $3 THEN $4 ELSE description END
+            WHERE id = $1
+            RETURNING id::text, name, description, active,
+                      created_at AS "createdAt"`,
+          [
+            departmentId,
+            body.name?.trim() ?? null,
+            body.description !== undefined,
+            typeof body.description === "string"
+              ? body.description.trim() || null
+              : null,
+          ],
+        );
+        if (!rows[0]) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ message: "Setor não encontrado." });
+        }
+        await writeAudit(
+          client,
+          req.user.id,
+          "departments.update",
+          "department",
+          departmentId,
+          { fields: Object.keys(body) },
+        );
+        await client.query("COMMIT");
+        res.json({ department: rows[0] });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 app.get("/api/users", requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const { rows } = await pool.query(
@@ -1332,7 +1586,12 @@ app.use((error, _req, res, _next) => {
   if (error.code === "23505")
     return res
       .status(409)
-      .json({ message: "Já existe um usuário com esse e-mail." });
+      .json({
+        message:
+          error.constraint === "departments_name_key"
+            ? "Já existe um setor com esse nome."
+            : "Já existe um usuário com esse e-mail.",
+      });
   if (error.code === "23503")
     return res.status(400).json({ message: "O setor informado não existe." });
   console.error("Erro na API:", error.message);
