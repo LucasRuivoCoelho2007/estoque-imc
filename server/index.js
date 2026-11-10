@@ -454,6 +454,79 @@ app.get("/api/requisitions", requireAuth, async (req, res, next) => {
   }
 });
 
+app.get("/api/dashboard", requireAuth, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `
+        SELECT
+          (SELECT count(*)::int FROM materials) AS "productCount",
+          (
+            SELECT count(*)::int
+              FROM requisitions
+             WHERE status = 'pending'
+               AND ($1 <> 'requester' OR requester_id = $2)
+          ) AS "pendingRequisitionsCount",
+          (
+            SELECT count(*)::int
+              FROM materials
+             WHERE active = true
+               AND minimum_stock > 0
+               AND current_stock <= minimum_stock
+          ) AS "lowStockCount",
+          COALESCE(
+            (
+              SELECT json_agg(json_build_object(
+                'id', low_stock.id::text,
+                'name', low_stock.name,
+                'unit', low_stock.unit,
+                'currentStock', low_stock.current_stock,
+                'minimumStock', low_stock.minimum_stock,
+                'missingQuantity', low_stock.minimum_stock - low_stock.current_stock
+              ))
+                FROM (
+                  SELECT id, name, unit, current_stock, minimum_stock
+                    FROM materials
+                   WHERE active = true
+                     AND minimum_stock > 0
+                     AND current_stock <= minimum_stock
+                   ORDER BY (minimum_stock - current_stock) DESC, name, id
+                   LIMIT 5
+                ) AS low_stock
+            ),
+            '[]'::json
+          ) AS "lowStockMaterials",
+          COALESCE(
+            (
+              SELECT json_agg(json_build_object(
+                'id', recent.id::text,
+                'materialName', recent.material_name,
+                'type', recent.type,
+                'quantity', recent.quantity,
+                'occurredAt', recent.occurred_at,
+                'userName', recent.user_name
+              ))
+                FROM (
+                  SELECT sm.id, m.name AS material_name, sm.type, sm.quantity,
+                         sm.occurred_at, u.name AS user_name
+                    FROM stock_movements sm
+                    JOIN materials m ON m.id = sm.material_id
+                    JOIN users u ON u.id = sm.user_id
+                   ORDER BY sm.occurred_at DESC, sm.id DESC
+                   LIMIT 6
+                ) AS recent
+            ),
+            '[]'::json
+          ) AS "recentMovements"
+      `,
+      [req.user.role, req.user.id],
+    );
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.post("/api/requisitions", requireAuth, async (req, res, next) => {
   const { items, notes } = req.body ?? {};
 
