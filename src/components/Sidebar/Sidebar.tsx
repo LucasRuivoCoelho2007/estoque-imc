@@ -105,10 +105,12 @@ export function Sidebar({
   role,
   selectedKey,
   onSelect,
+  collapsed,
 }: {
   role: string;
   selectedKey: string;
   onSelect: (key: string) => void;
+  collapsed: boolean;
 }) {
   const items =
     role === "admin"
@@ -118,6 +120,8 @@ export function Sidebar({
   return (
     <Sider
       collapsible
+      collapsed={collapsed}
+      trigger={null}
       width={240}
       collapsedWidth={72}
       style={{

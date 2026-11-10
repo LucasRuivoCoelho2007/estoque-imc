@@ -6,6 +6,7 @@ import { UsersPage } from "../UsersPage";
 import MaterialsPage from "../../features/materials/MaterialsPage";
 import StockPage from "../../features/stock/StockPage";
 import EntriesPage from "../../features/entries/EntriesPage";
+import RequisitionsPage from "../../features/exits/requisitionsPage";
 import { colors } from "../../theme/colors";
 import type { AuthUser } from "../../App";
 import "./AppLayout.css";
@@ -20,16 +21,23 @@ export function AppLayout({
   onLogout: () => void;
 }) {
   const [selectedPage, setSelectedPage] = useState("dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   return (
     <Layout className="app-shell">
-      <Header user={user} onLogout={onLogout} />
+      <Header
+        user={user}
+        onLogout={onLogout}
+        sidebarCollapsed={sidebarCollapsed}
+        onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
+      />
 
       <Layout>
         <Sidebar
           role={user.role}
           selectedKey={selectedPage}
           onSelect={setSelectedPage}
+          collapsed={sidebarCollapsed}
         />
 
         <Content
@@ -46,6 +54,8 @@ export function AppLayout({
             <StockPage />
           ) : selectedPage === "entradas" ? (
             <EntriesPage />
+          ) : selectedPage === "nova-requisicao" ? (
+            <RequisitionsPage />
           ) : (
             <div style={{ padding: 24 }}>
               {selectedPage === "dashboard"

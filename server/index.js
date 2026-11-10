@@ -419,6 +419,168 @@ app.get("/api/materials", requireAuth, async (_req, res, next) => {
   }
 });
 
+app.get("/api/requisitions", requireAuth, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `
+        SELECT r.id, r.status, r.notes, r.created_at,
+               u.name AS requester_name, d.name AS department_name,
+               COALESCE(
+                 json_agg(
+                   json_build_object(
+                     'material_id', ri.material_id::text,
+                     'material_name', ri.material_name,
+                     'unit', ri.unit,
+                     'quantity', ri.quantity
+                   )
+                   ORDER BY ri.id
+                 ) FILTER (WHERE ri.id IS NOT NULL),
+                 '[]'::json
+               ) AS items
+          FROM requisitions r
+          JOIN users u ON u.id = r.requester_id
+          LEFT JOIN departments d ON d.id = r.department_id
+          LEFT JOIN requisition_items ri ON ri.requisition_id = r.id
+         WHERE r.requester_id = $1
+         GROUP BY r.id, u.name, d.name
+         ORDER BY r.created_at DESC, r.id DESC
+      `,
+      [req.user.id],
+    );
+
+    res.json({ requisitions: rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/requisitions", requireAuth, async (req, res, next) => {
+  const { items, notes } = req.body ?? {};
+
+  if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
+    return res.status(400).json({
+      message: "Adicione entre 1 e 100 materiais à requisição.",
+    });
+  }
+
+  if (
+    notes !== undefined &&
+    notes !== null &&
+    (typeof notes !== "string" || notes.length > 1000)
+  ) {
+    return res.status(400).json({ message: "Observação inválida." });
+  }
+
+  const parsedItems = [];
+  for (const item of items) {
+    if (
+      !Number.isSafeInteger(item?.material_id) ||
+      item.material_id <= 0 ||
+      !Number.isSafeInteger(item?.quantity) ||
+      item.quantity <= 0
+    ) {
+      return res.status(400).json({
+        message:
+          "Cada material deve ter um ID válido e uma quantidade inteira maior que zero.",
+      });
+    }
+
+    parsedItems.push({
+      materialId: item.material_id,
+      quantity: item.quantity,
+    });
+  }
+
+  const materialIds = parsedItems.map((item) => item.materialId);
+  if (new Set(materialIds).size !== materialIds.length) {
+    return res.status(400).json({
+      message: "Não é possível adicionar o mesmo material mais de uma vez.",
+    });
+  }
+
+  try {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const { rows: materials } = await client.query(
+        `
+          SELECT id, name,
+                 CASE WHEN unit_type = 'size' THEN size ELSE unit END AS unit
+            FROM materials
+           WHERE id = ANY($1::bigint[]) AND active = true
+           ORDER BY id
+           FOR SHARE
+        `,
+        [materialIds],
+      );
+
+      if (materials.length !== materialIds.length) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({
+          message: "Um ou mais materiais não existem ou estão inativos.",
+        });
+      }
+
+      const { rows: requisitions } = await client.query(
+        `
+          INSERT INTO requisitions (requester_id, department_id, notes)
+          SELECT id, department_id, $2
+            FROM users
+           WHERE id = $1 AND active = true
+          RETURNING id, status, notes, created_at
+        `,
+        [req.user.id, typeof notes === "string" ? notes.trim() || null : null],
+      );
+
+      if (!requisitions[0]) {
+        await client.query("ROLLBACK");
+        return res.status(401).json({ message: "Usuário não está ativo." });
+      }
+
+      const requisition = requisitions[0];
+      for (const item of parsedItems) {
+        const material = materials.find(
+          (entry) => Number(entry.id) === item.materialId,
+        );
+        await client.query(
+          `
+            INSERT INTO requisition_items
+              (requisition_id, material_id, material_name, unit, quantity)
+            VALUES ($1, $2, $3, $4, $5)
+          `,
+          [
+            requisition.id,
+            item.materialId,
+            material.name,
+            material.unit,
+            item.quantity,
+          ],
+        );
+      }
+
+      await writeAudit(
+        client,
+        req.user.id,
+        "requisitions.create",
+        "requisition",
+        requisition.id,
+        { item_count: parsedItems.length },
+      );
+
+      await client.query("COMMIT");
+      res.status(201).json({ requisition });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Cadastra um material novo.
 app.post(
   "/api/materials",
