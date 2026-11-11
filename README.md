@@ -113,4 +113,6 @@ No `psql`, use `\dt` para listar as tabelas e `\q` para sair.
 
 O PostgreSQL é executado localmente em um container Docker. Os dados ficam no volume `postgres_data` e continuam lá depois que o container é parado. O arquivo `db/init/001_schema.sql` prepara as tabelas na criação inicial do volume; alterações posteriores no esquema são aplicadas por migrações com `npm run db:migrate`.
 
+Ao atualizar uma instalação existente, execute `npm run db:migrate` antes de iniciar a API para aplicar as migrações pendentes.
+
 A API usa Express e PostgreSQL. As senhas são armazenadas com hash, as sessões usam JWT e o sistema registra ações de autenticação e administração para auditoria. Os perfis disponíveis são `admin` (administrador), `stock_manager` (responsável pelo almoxarifado) e `requester` (solicitante). Os demais módulos de estoque e requisições serão implementados por etapas.

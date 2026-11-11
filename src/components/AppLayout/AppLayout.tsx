@@ -86,7 +86,7 @@ export function AppLayout({
             user.role === "requester" ? (
             <MyRequisitionsPage />
           ) : selectedPage === "pendentes" && canManageStock ? (
-            <IncomingRequisitionsPage />
+            <IncomingRequisitionsPage isAdmin={user.role === "admin"} />
           ) : selectedPage === "materiais" ? (
             <MaterialsPage />
           ) : selectedPage === "pagestoque" ? (
