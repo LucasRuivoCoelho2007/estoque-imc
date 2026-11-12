@@ -118,7 +118,7 @@ export function NewRequisitionPage() {
   });
 
   return (
-    <section style={{ padding: 24, maxWidth: 1000 }}>
+    <section className="app-page app-page--narrow">
       {contextHolder}
       <Typography.Title level={2}>Nova requisição</Typography.Title>
       <Typography.Paragraph type="secondary">

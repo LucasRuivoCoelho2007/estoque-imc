@@ -242,6 +242,7 @@ export function DashboardPage({
               loading={loading}
               pagination={false}
               size="small"
+              scroll={{ x: 480 }}
               locale={{ emptyText: <Empty description="Nenhum produto abaixo do mínimo" /> }}
             />
           </Card>

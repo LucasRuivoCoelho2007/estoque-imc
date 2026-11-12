@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Layout } from "antd";
+import { Drawer, Layout } from "antd";
 import { Header } from "../Header/Header";
 import { Sidebar } from "../Sidebar/Sidebar";
 import { UsersPage } from "../UsersPage";
@@ -96,7 +96,22 @@ export function AppLayout({
   const [selectedPage, setSelectedPage] = useState(() =>
     resolvePage(window.location.pathname, user.role),
   );
+  const [isMobile, setIsMobile] = useState(() =>
+    window.matchMedia("(max-width: 767px)").matches,
+  );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const canManageStock = ["admin", "stock_manager"].includes(user.role);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const syncViewport = () => {
+      setIsMobile(mediaQuery.matches);
+      if (!mediaQuery.matches) setMobileNavOpen(false);
+    };
+
+    mediaQuery.addEventListener("change", syncViewport);
+    return () => mediaQuery.removeEventListener("change", syncViewport);
+  }, []);
 
   useEffect(() => {
     function syncPageFromLocation() {
@@ -115,6 +130,8 @@ export function AppLayout({
   }, [user.role]);
 
   function navigateToPage(page: string) {
+    setMobileNavOpen(false);
+
     if (!canAccessPage(user.role, page)) {
       setSelectedPage("dashboard");
       window.history.pushState({}, "", pagePaths.dashboard);
@@ -130,14 +147,37 @@ export function AppLayout({
 
   return (
     <Layout className="app-shell">
-      <Header user={user} onLogout={onLogout} />
+      <Header
+        user={user}
+        onLogout={onLogout}
+        onOpenMenu={() => setMobileNavOpen(true)}
+      />
 
       <Layout>
-        <Sidebar
-          role={user.role}
-          selectedKey={selectedPage}
-          onSelect={navigateToPage}
-        />
+        {isMobile ? (
+          <Drawer
+            className="app-shell__mobile-nav"
+            title="Navegação"
+            placement="left"
+            width={280}
+            open={mobileNavOpen}
+            onClose={() => setMobileNavOpen(false)}
+            destroyOnHidden
+          >
+            <Sidebar
+              role={user.role}
+              selectedKey={selectedPage}
+              onSelect={navigateToPage}
+              mobile
+            />
+          </Drawer>
+        ) : (
+          <Sidebar
+            role={user.role}
+            selectedKey={selectedPage}
+            onSelect={navigateToPage}
+          />
+        )}
 
         <Content
           className="app-shell__content"
@@ -170,7 +210,7 @@ export function AppLayout({
           ) : selectedPage === "entradas" && canManageStock ? (
             <EntriesPage />
           ) : (
-            <div style={{ padding: 24 }}>Módulo ainda não implementado.</div>
+            <div className="app-page">Módulo ainda não implementado.</div>
           )}
         </Content>
       </Layout>

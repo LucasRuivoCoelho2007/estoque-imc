@@ -111,14 +111,14 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
   ]
 
   return (
-    <section style={{ padding: 24 }}>
+    <section className="app-page">
       {contextHolder}
       <Space style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
         <h2>Usuários</h2>
         <Button type="primary" onClick={openCreate}>Novo usuário</Button>
       </Space>
       {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} />}
-      <Table rowKey="id" columns={columns} dataSource={users} loading={loading} />
+      <Table rowKey="id" columns={columns} dataSource={users} loading={loading} scroll={{ x: 760 }} />
       <Modal
         title={isCreating ? 'Novo usuário' : 'Editar usuário'}
         open={isCreating || Boolean(selected)}

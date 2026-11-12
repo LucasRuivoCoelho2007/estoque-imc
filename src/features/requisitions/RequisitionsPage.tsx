@@ -96,7 +96,7 @@ function RequisitionList({
   ];
 
   return (
-    <section style={{ padding: 24 }}>
+    <section className="app-page">
       <Typography.Title level={2}>{title}</Typography.Title>
       {error && (
         <Alert
@@ -112,6 +112,7 @@ function RequisitionList({
         dataSource={requisitions}
         loading={loading}
         locale={{ emptyText }}
+        scroll={{ x: showRequester ? 760 : 640 }}
         expandable={{
           expandedRowRender: (request: Requisition) => (
             <Table
@@ -129,6 +130,7 @@ function RequisitionList({
                     `${quantity} ${item.unit}`,
                 },
               ]}
+              scroll={{ x: 400 }}
             />
           ),
         }}

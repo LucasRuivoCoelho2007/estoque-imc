@@ -72,14 +72,14 @@ export function DepartmentsPage() {
   ]
 
   return (
-    <section style={{ padding: 24 }}>
+    <section className="app-page">
       {contextHolder}
       <Space style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
         <h2>Setores</h2>
         <Button type="primary" onClick={openCreate}>Novo setor</Button>
       </Space>
       {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} />}
-      <Table rowKey="id" columns={columns} dataSource={departments} loading={loading} />
+      <Table rowKey="id" columns={columns} dataSource={departments} loading={loading} scroll={{ x: 600 }} />
       <Modal
         title={creating ? 'Novo setor' : 'Editar setor'}
         open={creating || Boolean(selected)}

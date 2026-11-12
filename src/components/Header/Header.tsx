@@ -1,4 +1,5 @@
 import {
+  Button,
   Dropdown,
   Layout,
   Space,
@@ -7,6 +8,7 @@ import {
 
 import {
   LogoutOutlined,
+  MenuOutlined,
 } from '@ant-design/icons'
 
 import { colors } from '../../theme/colors'
@@ -23,7 +25,15 @@ const userMenuItems = [
   },
 ]
 
-export function Header({ user, onLogout }: { user: { name: string }; onLogout: () => void }) {
+export function Header({
+  user,
+  onLogout,
+  onOpenMenu,
+}: {
+  user: { name: string };
+  onLogout: () => void;
+  onOpenMenu: () => void;
+}) {
   return (
     <AntHeader
       className="app-header"
@@ -32,13 +42,22 @@ export function Header({ user, onLogout }: { user: { name: string }; onLogout: (
         borderBottom: `1px solid ${colors.primaryDark}`,
       }}
     >
-      <Text
-        strong
-        className="app-header__title"
-        style={{ color: colors.textOnPrimary }}
-      >
-        Sistema de Estoque
-      </Text>
+      <div className="app-header__brand">
+        <Button
+          className="app-header__menu-button"
+          type="text"
+          icon={<MenuOutlined />}
+          aria-label="Abrir menu de navegação"
+          onClick={onOpenMenu}
+        />
+        <Text
+          strong
+          className="app-header__title"
+          style={{ color: colors.textOnPrimary }}
+        >
+          Sistema de Estoque
+        </Text>
+      </div>
 
       <Space size="large">
         <Dropdown

@@ -136,10 +136,12 @@ export function Sidebar({
   role,
   selectedKey,
   onSelect,
+  mobile = false,
 }: {
   role: string;
   selectedKey: string;
   onSelect: (key: string) => void;
+  mobile?: boolean;
 }) {
   const [lowStockCount, setLowStockCount] = useState(0);
   const [pendingRequisitionCount, setPendingRequisitionCount] = useState(0);
@@ -283,6 +285,23 @@ export function Sidebar({
       return { ...item, children };
     });
 
+  const menu = (
+    <Menu
+      className="app-sidebar__menu"
+      mode="inline"
+      selectedKeys={[selectedKey]}
+      defaultOpenKeys={["estoque", "requisicoes"]}
+      items={items}
+      onClick={({ key }) => onSelect(key)}
+      style={{ backgroundColor: colors.sidebar }}
+      theme="light"
+    />
+  );
+
+  if (mobile) {
+    return menu;
+  }
+
   return (
     <Sider
       collapsible
@@ -290,16 +309,7 @@ export function Sidebar({
       collapsedWidth={72}
       style={{ backgroundColor: colors.sidebar }}
     >
-      <Menu
-        className="app-sidebar__menu"
-        mode="inline"
-        selectedKeys={[selectedKey]}
-        defaultOpenKeys={["estoque", "requisicoes"]}
-        items={items}
-        onClick={({ key }) => onSelect(key)}
-        style={{ backgroundColor: colors.sidebar }}
-        theme="light"
-      />
+      {menu}
     </Sider>
   );
 }
