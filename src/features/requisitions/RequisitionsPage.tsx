@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Table, Tag, Typography } from "antd";
+import {
+  Alert,
+  Button,
+  Input,
+  Modal,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  message,
+} from "antd";
 import { ApiError, api } from "../../api";
 
 type RequisitionItem = {
@@ -15,6 +25,7 @@ type Requisition = {
   createdAt: string;
   requesterName: string;
   departmentName: string;
+  notes: string | null;
   items: RequisitionItem[];
 };
 
@@ -24,15 +35,20 @@ function RequisitionList({
   title,
   emptyText,
   showRequester,
+  isAdmin = false,
 }: {
   endpoint: string;
   title: string;
   emptyText: string;
   showRequester: boolean;
+  isAdmin?: boolean;
 }) {
   const [requisitions, setRequisitions] = useState<Requisition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [comments, setComments] = useState<Record<string, string>>({});
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [messageApi, contextHolder] = message.useMessage();
 
   const loadRequisitions = useCallback(async () => {
     try {
@@ -40,7 +56,8 @@ function RequisitionList({
       setRequisitions(result.requisitions);
       setError("");
     } catch (requestError) {
-      if (requestError instanceof ApiError && requestError.status === 401) return;
+      if (requestError instanceof ApiError && requestError.status === 401)
+        return;
       setError(
         requestError instanceof Error
           ? requestError.message
@@ -50,6 +67,50 @@ function RequisitionList({
       setLoading(false);
     }
   }, [endpoint]);
+
+  const reviewRequisition = (
+    request: Requisition,
+    decision: "approved" | "rejected",
+  ) => {
+    const approving = decision === "approved";
+    Modal.confirm({
+      centered: true,
+      title: approving ? "Confirmar aprovação" : "Confirmar negação",
+      content: approving
+        ? `Deseja aprovar a requisição ${request.id}? O estoque dos materiais será atualizado.`
+        : `Deseja negar a requisição ${request.id}?`,
+      okText: approving ? "Aprovar" : "Negar",
+      cancelText: "Cancelar",
+      okButtonProps: { danger: !approving },
+      transitionName: "ant-fade",
+      maskTransitionName: "ant-fade",
+      onOk: async () => {
+        setReviewingId(request.id);
+        setError("");
+        try {
+          await api(`/requisitions/${request.id}/review`, {
+            method: "POST",
+            body: JSON.stringify({
+              status: decision,
+              comment: comments[request.id] ?? "",
+            }),
+          });
+          await loadRequisitions();
+          messageApi.success(
+            approving ? "Requisição aprovada." : "Requisição negada.",
+          );
+        } catch (requestError) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Não foi possível revisar a requisição.",
+          );
+        } finally {
+          setReviewingId(null);
+        }
+      },
+    });
+  };
 
   useEffect(() => {
     void Promise.resolve().then(loadRequisitions);
@@ -63,7 +124,13 @@ function RequisitionList({
       render: (id: string) => id,
     },
     ...(showRequester
-      ? [{ title: "Solicitante", dataIndex: "requesterName", key: "requesterName" }]
+      ? [
+          {
+            title: "Solicitante",
+            dataIndex: "requesterName",
+            key: "requesterName",
+          },
+        ]
       : []),
     { title: "Setor", dataIndex: "departmentName", key: "departmentName" },
     {
@@ -87,11 +154,25 @@ function RequisitionList({
       title: "Status",
       dataIndex: "status",
       key: "status",
-      render: (status: string) => (
-        <Tag color={status === "pending" ? "gold" : "default"}>
-          {status === "pending" ? "Pendente de análise" : status}
-        </Tag>
-      ),
+      render: (status: string) => {
+        const statusLabels: Record<string, string> = {
+          pending: "Pendente de análise",
+          approved: "Aprovada",
+          rejected: "Negada",
+          fulfilled: "Atendida",
+          cancelled: "Cancelada",
+        };
+        const statusColors: Record<string, string> = {
+          pending: "gold",
+          approved: "green",
+          rejected: "red",
+        };
+        return (
+          <Tag color={statusColors[status] ?? "default"}>
+            {statusLabels[status] ?? status}
+          </Tag>
+        );
+      },
     },
   ];
 
@@ -106,6 +187,7 @@ function RequisitionList({
           style={{ marginBottom: 16 }}
         />
       )}
+      {contextHolder}
       <Table
         rowKey="id"
         columns={columns}
@@ -113,23 +195,93 @@ function RequisitionList({
         loading={loading}
         locale={{ emptyText }}
         expandable={{
+          columnWidth: 180,
+          expandIcon: ({ expanded, onExpand, record, prefixCls }) => (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                whiteSpace: "nowrap",
+              }}
+            >
+              <button
+                type="button"
+                className={`${prefixCls}-row-expand-icon ${prefixCls}-row-expand-icon-${expanded ? "expanded" : "collapsed"}`}
+                aria-label={expanded ? "Ocultar requisição" : "Exibir requisição"}
+                onClick={(event) => onExpand(record, event)}
+              />
+              <span>{expanded ? "Ocultar requisição" : "Exibir requisição"}</span>
+            </span>
+          ),
           expandedRowRender: (request: Requisition) => (
-            <Table
-              rowKey="materialId"
-              size="small"
-              pagination={false}
-              dataSource={request.items}
-              columns={[
-                { title: "Produto", dataIndex: "name", key: "name" },
-                {
-                  title: "Quantidade solicitada",
-                  dataIndex: "quantity",
-                  key: "quantity",
-                  render: (quantity: number, item: RequisitionItem) =>
-                    `${quantity} ${item.unit}`,
-                },
-              ]}
-            />
+            <div>
+              <Table
+                rowKey="materialId"
+                size="small"
+                pagination={false}
+                dataSource={request.items}
+                columns={[
+                  { title: "Produto", dataIndex: "name", key: "name" },
+                  {
+                    title: "Quantidade solicitada",
+                    dataIndex: "quantity",
+                    key: "quantity",
+                    render: (quantity: number, item: RequisitionItem) =>
+                      `${quantity} ${item.unit}`,
+                  },
+                ]}
+              />
+              {request.notes && (
+                <Typography.Paragraph
+                  type="secondary"
+                  style={{ marginTop: 12 }}
+                >
+                  Comentário do administrador: {request.notes}
+                </Typography.Paragraph>
+              )}
+              {isAdmin && request.status === "pending" && (
+                <div style={{ marginTop: 16 }}>
+                  <Typography.Text strong>Comentário</Typography.Text>
+                  <Input.TextArea
+                    aria-label={`Comentário da requisição ${request.id}`}
+                    value={comments[request.id] ?? ""}
+                    maxLength={2000}
+                    showCount
+                    rows={3}
+                    placeholder="Adicione um comentário (opcional)"
+                    onChange={(event) =>
+                      setComments((current) => ({
+                        ...current,
+                        [request.id]: event.target.value,
+                      }))
+                    }
+                  />
+                  <Space style={{ marginTop: 12 }}>
+                    <Button
+                      type="primary"
+                      loading={reviewingId === request.id}
+                      disabled={
+                        reviewingId !== null && reviewingId !== request.id
+                      }
+                      onClick={() => reviewRequisition(request, "approved")}
+                    >
+                      Aprovar
+                    </Button>
+                    <Button
+                      danger
+                      loading={reviewingId === request.id}
+                      disabled={
+                        reviewingId !== null && reviewingId !== request.id
+                      }
+                      onClick={() => reviewRequisition(request, "rejected")}
+                    >
+                      Negar
+                    </Button>
+                  </Space>
+                </div>
+              )}
+            </div>
           ),
         }}
       />
@@ -148,13 +300,18 @@ export function MyRequisitionsPage() {
   );
 }
 
-export function IncomingRequisitionsPage() {
+export function IncomingRequisitionsPage({
+  isAdmin = false,
+}: {
+  isAdmin?: boolean;
+}) {
   return (
     <RequisitionList
       endpoint="/requisitions"
       title="Requisições recebidas"
       emptyText="Ainda não há requisições recebidas."
       showRequester
+      isAdmin={isAdmin}
     />
   );
 }

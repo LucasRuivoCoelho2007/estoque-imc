@@ -453,6 +453,7 @@ function requisitionListSql(whereClause = "") {
   return `
     SELECT r.id::text AS id,
            r.status,
+           r.notes,
            r.created_at AS "createdAt",
            requester.name AS "requesterName",
            d.name AS "departmentName",
@@ -517,6 +518,144 @@ app.get(
     try {
       const { rows } = await pool.query(requisitionListSql());
       res.json({ requisitions: rows });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+app.post(
+  "/api/requisitions/:id/review",
+  requireAuth,
+  requireAdmin,
+  async (req, res, next) => {
+    const requisitionId = Number(req.params.id);
+    const { status, comment } = req.body ?? {};
+
+    if (!Number.isSafeInteger(requisitionId) || requisitionId <= 0) {
+      return res.status(400).json({ message: "ID da requisição inválido." });
+    }
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({
+        message: "Decisão inválida. Selecione aprovar ou negar a requisição.",
+      });
+    }
+    if (comment !== undefined && (typeof comment !== "string" || comment.length > 2000)) {
+      return res.status(400).json({ message: "Comentário inválido." });
+    }
+
+    const normalizedComment = typeof comment === "string" ? comment.trim() : "";
+
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const { rows: requisitions } = await client.query(
+          `SELECT id, status
+             FROM requisitions
+            WHERE id = $1
+            FOR UPDATE`,
+          [requisitionId],
+        );
+        const requisition = requisitions[0];
+        if (!requisition) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ message: "Requisição não encontrada." });
+        }
+        if (requisition.status !== "pending") {
+          await client.query("ROLLBACK");
+          return res.status(409).json({
+            message: "Esta requisição já foi revisada.",
+          });
+        }
+
+        if (status === "approved") {
+          const { rows: items } = await client.query(
+            `SELECT m.id, m.name, m.active,
+                    m.current_stock AS "currentStock",
+                    ri.quantity
+               FROM requisition_items ri
+               JOIN materials m ON m.id = ri.material_id
+              WHERE ri.requisition_id = $1
+              ORDER BY m.id
+              FOR UPDATE OF m`,
+            [requisitionId],
+          );
+          const unavailableItems = items.filter((item) => !item.active);
+          if (unavailableItems.length > 0) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({
+              message: `Não é possível aprovar: ${unavailableItems
+                .map((item) => item.name)
+                .join(", ")} está(ão) inativo(s).`,
+            });
+          }
+
+          const insufficientItems = items.filter(
+            (item) => item.quantity > item.currentStock,
+          );
+          if (insufficientItems.length > 0) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({
+              message: `Estoque insuficiente para aprovar: ${insufficientItems
+                .map((item) => item.name)
+                .join(", ")}. Atualize o estoque e tente novamente.`,
+            });
+          }
+
+          for (const item of items) {
+            await client.query(
+              `UPDATE materials
+                  SET current_stock = current_stock - $2,
+                      updated_at = now()
+                WHERE id = $1`,
+              [item.id, item.quantity],
+            );
+            await client.query(
+              `INSERT INTO stock_movements
+                 (material_id, user_id, type, quantity, notes)
+               VALUES ($1, $2, 'exit', $3, $4)`,
+              [
+                item.id,
+                req.user.id,
+                item.quantity,
+                `Requisição #${requisitionId} aprovada${normalizedComment ? `: ${normalizedComment}` : ""}`,
+              ],
+            );
+          }
+        }
+
+        await client.query(
+          `UPDATE requisitions
+              SET status = $2,
+                  notes = $3,
+                  reviewed_by = $4,
+                  reviewed_at = now(),
+                  updated_at = now()
+            WHERE id = $1`,
+          [
+            requisitionId,
+            status,
+            normalizedComment || null,
+            req.user.id,
+          ],
+        );
+        await writeAudit(
+          client,
+          req.user.id,
+          `requisitions.${status}`,
+          "requisition",
+          requisitionId,
+          { comment: normalizedComment || null },
+        );
+        await client.query("COMMIT");
+        res.json({ id: String(requisitionId), status });
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
     } catch (error) {
       next(error);
     }

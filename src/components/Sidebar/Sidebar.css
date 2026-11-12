@@ -35,6 +35,11 @@
   background-color: #fff !important;
 }
 
+.ant-menu-submenu-popup
+  .ant-menu-item:not(:hover):not(.ant-menu-item-selected) {
+  background: var(--color-secondary) !important;
+}
+
 .app-sidebar__logout.ant-btn {
   flex: 0 0 auto;
   width: calc(100% - 24px);
