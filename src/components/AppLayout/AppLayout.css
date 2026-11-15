@@ -2,6 +2,49 @@
   min-height: 100vh;
 }
 
+.app-shell > .ant-layout {
+  min-width: 0;
+}
+
 .app-shell__content {
   min-width: 0;
+  overflow-x: hidden;
+}
+
+.app-page {
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+}
+
+.app-page--narrow {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.app-shell__mobile-nav .ant-drawer-body {
+  padding: 0;
+}
+
+.app-shell__mobile-nav .ant-menu {
+  min-height: 100%;
+}
+
+@media (max-width: 767px) {
+  .app-shell > .ant-layout > .ant-layout-sider {
+    display: none;
+  }
+
+  .app-page {
+    padding: 16px;
+  }
+
+  .app-page > .ant-space {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .app-page > .ant-space > h2 {
+    margin: 0;
+  }
 }

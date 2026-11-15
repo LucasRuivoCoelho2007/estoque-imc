@@ -135,14 +135,16 @@ export function Sidebar({
   role,
   selectedKey,
   onSelect,
-  collapsed,
+  mobile = false,
+  collapsed = false,
   onLogout,
 }: {
   role: string;
   selectedKey: string;
   onSelect: (key: string) => void;
-  collapsed: boolean;
-  onLogout: () => void;
+  mobile?: boolean;
+  collapsed?: boolean;
+  onLogout?: () => void;
 }) {
   const [lowStockCount, setLowStockCount] = useState(0);
   const [pendingRequisitionCount, setPendingRequisitionCount] = useState(0);
@@ -286,6 +288,23 @@ export function Sidebar({
       return { ...item, children };
     });
 
+  const menu = (
+    <Menu
+      className="app-sidebar__menu"
+      mode="inline"
+      selectedKeys={[selectedKey]}
+      defaultOpenKeys={["estoque", "requisicoes"]}
+      items={items}
+      onClick={({ key }) => onSelect(key)}
+      style={{ backgroundColor: colors.sidebar }}
+      theme="light"
+    />
+  );
+
+  if (mobile) {
+    return menu;
+  }
+
   return (
     <Sider
       collapsible
@@ -296,26 +315,19 @@ export function Sidebar({
       className="app-sidebar"
       style={{ backgroundColor: colors.sidebar }}
     >
-      <Menu
-        className="app-sidebar__menu"
-        mode="inline"
-        selectedKeys={[selectedKey]}
-        defaultOpenKeys={["estoque", "requisicoes"]}
-        items={items}
-        onClick={({ key }) => onSelect(key)}
-        style={{ backgroundColor: colors.sidebar }}
-        theme="light"
-      />
-      <Button
-        type="text"
-        className="app-sidebar__logout"
-        icon={<LogoutOutlined />}
-        onClick={onLogout}
-        aria-label="Sair da conta"
-        title="Sair da conta"
-      >
-        {!collapsed && "Sair da conta"}
-      </Button>
+      {menu}
+      {onLogout && (
+        <Button
+          type="text"
+          className="app-sidebar__logout"
+          icon={<LogoutOutlined />}
+          onClick={onLogout}
+          aria-label="Sair da conta"
+          title="Sair da conta"
+        >
+          {!collapsed && "Sair da conta"}
+        </Button>
+      )}
     </Sider>
   );
 }

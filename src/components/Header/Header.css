@@ -6,9 +6,25 @@
   padding: 0 24px;
 }
 
+.app-header__brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-header__menu-button {
+  display: none;
+  flex: 0 0 auto;
+  color: var(--color-text-on-primary);
+}
+
 .app-header__title {
   font-size: 18px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-header__sidebar-toggle.ant-btn {
@@ -55,4 +71,33 @@
 
 .app-header__user-name {
   font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .app-header {
+    height: 60px;
+    padding: 0 12px;
+  }
+
+  .app-header__menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-header__title {
+    font-size: 16px;
+  }
+
+  .app-header .ant-space {
+    flex: 0 0 auto;
+    margin-left: 8px;
+  }
+
+  .app-header__user-name {
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
