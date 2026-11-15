@@ -118,10 +118,6 @@ export default function Login({ onLogin }: { onLogin: (user: AuthUser) => void }
                 <Text strong>
                   Senha
                 </Text>
-
-                <a href="#">
-                  Esqueceu a senha?
-                </a>
               </div>
 
               <Input.Password
