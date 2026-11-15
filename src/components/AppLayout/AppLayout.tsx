@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Drawer, Layout } from "antd";
+import { Drawer, Layout, Modal } from "antd";
 import { Header } from "../Header/Header";
 import { Sidebar } from "../Sidebar/Sidebar";
 import { UsersPage } from "../UsersPage";
@@ -100,7 +100,22 @@ export function AppLayout({
     window.matchMedia("(max-width: 767px)").matches,
   );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const canManageStock = ["admin", "stock_manager"].includes(user.role);
+
+  const confirmLogout = () => {
+    Modal.confirm({
+      centered: true,
+      title: "Confirmar saída",
+      content: "Deseja sair da conta?",
+      okText: "Sair",
+      cancelText: "Cancelar",
+      okButtonProps: { danger: true },
+      transitionName: "ant-fade",
+      maskTransitionName: "ant-fade",
+      onOk: onLogout,
+    });
+  };
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -149,8 +164,11 @@ export function AppLayout({
     <Layout className="app-shell">
       <Header
         user={user}
-        onLogout={onLogout}
+        onLogout={confirmLogout}
+        isMobile={isMobile}
         onOpenMenu={() => setMobileNavOpen(true)}
+        sidebarCollapsed={sidebarCollapsed}
+        onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
       />
 
       <Layout>
@@ -176,12 +194,16 @@ export function AppLayout({
             role={user.role}
             selectedKey={selectedPage}
             onSelect={navigateToPage}
+            collapsed={sidebarCollapsed}
+            onLogout={confirmLogout}
           />
         )}
 
         <Content
           className="app-shell__content"
-          style={{ backgroundColor: colors.background }}
+          style={{
+            backgroundColor: colors.background,
+          }}
         >
           {selectedPage === "dashboard" ? (
             <DashboardPage
@@ -200,15 +222,15 @@ export function AppLayout({
             user.role === "requester" ? (
             <MyRequisitionsPage />
           ) : selectedPage === "pendentes" && canManageStock ? (
-            <IncomingRequisitionsPage />
+            <IncomingRequisitionsPage isAdmin={user.role === "admin"} />
           ) : selectedPage === "materiais" && canManageStock ? (
             <MaterialsPage />
           ) : selectedPage === "pagestoque" ? (
             <StockPage />
-          ) : selectedPage === "alertas" ? (
-            <LowStockPage />
           ) : selectedPage === "entradas" && canManageStock ? (
             <EntriesPage />
+          ) : selectedPage === "alertas" ? (
+            <LowStockPage />
           ) : (
             <div className="app-page">Módulo ainda não implementado.</div>
           )}

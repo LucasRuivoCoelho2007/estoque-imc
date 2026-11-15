@@ -9,6 +9,8 @@ import {
 import {
   LogoutOutlined,
   MenuOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
 } from '@ant-design/icons'
 
 import { colors } from '../../theme/colors'
@@ -29,10 +31,16 @@ export function Header({
   user,
   onLogout,
   onOpenMenu,
+  isMobile,
+  sidebarCollapsed,
+  onToggleSidebar,
 }: {
   user: { name: string };
   onLogout: () => void;
   onOpenMenu: () => void;
+  isMobile: boolean;
+  sidebarCollapsed: boolean
+  onToggleSidebar: () => void
 }) {
   return (
     <AntHeader
@@ -43,13 +51,24 @@ export function Header({
       }}
     >
       <div className="app-header__brand">
-        <Button
-          className="app-header__menu-button"
-          type="text"
-          icon={<MenuOutlined />}
-          aria-label="Abrir menu de navegação"
-          onClick={onOpenMenu}
-        />
+        {isMobile ? (
+          <Button
+            className="app-header__menu-button"
+            type="text"
+            icon={<MenuOutlined />}
+            aria-label="Abrir menu de navegação"
+            onClick={onOpenMenu}
+          />
+        ) : (
+          <Button
+            type="text"
+            className="app-header__sidebar-toggle"
+            icon={sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            aria-label={sidebarCollapsed ? 'Abrir menu lateral' : 'Recolher menu lateral'}
+            title={sidebarCollapsed ? 'Abrir menu lateral' : 'Recolher menu lateral'}
+            onClick={onToggleSidebar}
+          />
+        )}
         <Text
           strong
           className="app-header__title"

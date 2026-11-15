@@ -27,6 +27,40 @@
   white-space: nowrap;
 }
 
+.app-header__sidebar-toggle.ant-btn {
+  width: 40px;
+  height: 40px;
+  color: #fff !important;
+  background: transparent;
+  border: 0.2em solid #1761ca !important;
+  border-radius: 11px;
+  box-shadow: none;
+  transition:
+    background-color 0.6s ease,
+    border-color 0.6s ease;
+}
+
+.app-header__sidebar-toggle.ant-btn:hover,
+.app-header__sidebar-toggle.ant-btn:active,
+.app-header__sidebar-toggle.ant-btn:focus-visible {
+  color: #fff !important;
+}
+
+.app-header__sidebar-toggle.ant-btn:hover,
+.app-header__sidebar-toggle.ant-btn:active {
+  background-color: #1761ca !important;
+  border-color: #1761ca !important;
+}
+
+.app-header__sidebar-toggle.ant-btn svg {
+  color: #fff !important;
+  transition: transform 0.6s ease;
+}
+
+.app-header__sidebar-toggle.ant-btn:hover svg {
+  transform: translateX(1px);
+}
+
 .app-header__notification {
   font-size: 18px;
 }

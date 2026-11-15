@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { CheckOutlined, LoadingOutlined } from "@ant-design/icons";
 import { api } from "../../api";
+import { useLoadingComplete } from "../../hooks/useLoadingComplete";
 import "./MaterialsPage.css";
 
 type UnitType = "measure" | "size";
@@ -50,6 +52,10 @@ export default function MaterialsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const {
+    showComplete: showLoadComplete,
+    markComplete: markMaterialsLoadComplete,
+  } = useLoadingComplete();
 
   async function loadMaterials() {
     const data = await api<{ materials: Material[] }>("/materials");
@@ -65,8 +71,11 @@ export default function MaterialsPage() {
             : "Não foi possível carregar os materiais.",
         );
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        markMaterialsLoadComplete();
+        setLoading(false);
+      });
+  }, [markMaterialsLoadComplete]);
 
   function clearForm() {
     setForm(initialForm);
@@ -388,37 +397,48 @@ export default function MaterialsPage() {
         <h2>Materiais cadastrados</h2>
 
         {loading ? (
-          <p>Carregando materiais...</p>
-        ) : materials.length === 0 ? (
-          <p>Nenhum material cadastrado.</p>
+          <p>
+            <LoadingOutlined spin /> Carregando materiais...
+          </p>
         ) : (
-          <div className="materials-page__list">
-            {materials.map((material) => (
-              <div className="materials-page__item" key={material.id}>
-                <div>
-                  <strong>{material.name}</strong>
-                  <span>
-                    {formatPresentation(material)}
-                    {material.perishable ? " · Perecível" : ""}
-                  </span>
-                  {material.description && (
-                    <span>{material.description}</span>
-                  )}
-                </div>
-                <div className="materials-page__item-actions">
-                  <span>Estoque: {material.current_stock}</span>
-                  <button
-                    type="button"
-                    className="materials-page__button materials-page__button--secondary"
-                    onClick={() => startEditing(material)}
-                    disabled={saving}
-                  >
-                    Editar
-                  </button>
-                </div>
+          <>
+            {showLoadComplete && (
+              <p>
+                <CheckOutlined />
+              </p>
+            )}
+            {materials.length === 0 ? (
+              <p>Nenhum material cadastrado.</p>
+            ) : (
+              <div className="materials-page__list">
+                {materials.map((material) => (
+                  <div className="materials-page__item" key={material.id}>
+                    <div>
+                      <strong>{material.name}</strong>
+                      <span>
+                        {formatPresentation(material)}
+                        {material.perishable ? " · Perecível" : ""}
+                      </span>
+                      {material.description && (
+                        <span>{material.description}</span>
+                      )}
+                    </div>
+                    <div className="materials-page__item-actions">
+                      <span>Estoque: {material.current_stock}</span>
+                      <button
+                        type="button"
+                        className="materials-page__button materials-page__button--secondary"
+                        onClick={() => startEditing(material)}
+                        disabled={saving}
+                      >
+                        Editar
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
       </section>
     </main>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { CheckOutlined, LoadingOutlined } from "@ant-design/icons";
 import { api } from "../../api";
+import { useLoadingComplete } from "../../hooks/useLoadingComplete";
 import "./StockPage.css";
 
 type Material = {
@@ -33,6 +35,14 @@ export default function StockPage() {
   const [loading, setLoading] = useState(true);
   const [loadingLots, setLoadingLots] = useState(false);
   const [error, setError] = useState("");
+  const {
+    showComplete: showLoadComplete,
+    markComplete: markMaterialsLoadComplete,
+  } = useLoadingComplete();
+  const {
+    showComplete: showLotsLoadComplete,
+    markComplete: markLotsLoadComplete,
+  } = useLoadingComplete();
 
   async function loadMaterials() {
     try {
@@ -57,6 +67,7 @@ export default function StockPage() {
           : "Não foi possível carregar o estoque.",
       );
     } finally {
+      markMaterialsLoadComplete();
       setLoading(false);
     }
   }
@@ -84,6 +95,7 @@ export default function StockPage() {
           : "Não foi possível carregar os lotes deste material.",
       );
     } finally {
+      markLotsLoadComplete();
       setLoadingLots(false);
     }
   }
@@ -176,68 +188,80 @@ export default function StockPage() {
         </div>
 
         {loading ? (
-          <p className="stock-page__message">Carregando estoque...</p>
-        ) : filteredMaterials.length === 0 ? (
-          <p className="stock-page__message">Nenhum material encontrado.</p>
+          <p className="stock-page__message">
+            <LoadingOutlined spin /> Carregando estoque...
+          </p>
         ) : (
-          <div className="stock-page__table-wrapper">
-            <table className="stock-page__table">
-              <thead>
-                <tr>
-                  <th>Material</th>
-                  <th>Apresentação</th>
-                  <th>Quantidade atual</th>
-                  <th>Estoque mínimo</th>
-                  <th>Situação</th>
-                  <th>Lotes</th>
-                </tr>
-              </thead>
+          <>
+            {showLoadComplete && (
+              <p className="stock-page__message">
+                <CheckOutlined />
+              </p>
+            )}
+            {filteredMaterials.length === 0 ? (
+              <p className="stock-page__message">Nenhum material encontrado.</p>
+            ) : (
+              <div className="stock-page__table-wrapper">
+                <table className="stock-page__table">
+                  <thead>
+                    <tr>
+                      <th>Material</th>
+                      <th>Apresentação</th>
+                      <th>Quantidade atual</th>
+                      <th>Estoque mínimo</th>
+                      <th>Situação</th>
+                      <th>Lotes</th>
+                    </tr>
+                  </thead>
 
-              <tbody>
-                {filteredMaterials.map((material) => (
-                  <tr key={material.id}>
-                    <td>
-                      <strong>{material.name}</strong>
-                      {material.description && (
-                        <small>{material.description}</small>
-                      )}
-                    </td>
+                  <tbody>
+                    {filteredMaterials.map((material) => (
+                      <tr key={material.id}>
+                        <td>
+                          <strong>{material.name}</strong>
+                          {material.description && (
+                            <small>{material.description}</small>
+                          )}
+                        </td>
 
-                    <td>{formatPresentation(material)}</td>
-                    <td>{material.current_stock}</td>
-                    <td>{material.minimum_stock}</td>
+                        <td>{formatPresentation(material)}</td>
+                        <td>{material.current_stock}</td>
+                        <td>{material.minimum_stock}</td>
 
-                    <td>
-                      {!material.active ? (
-                        <span className="stock-page__status stock-page__status--inactive">
-                          Inativo
-                        </span>
-                      ) : material.current_stock <= material.minimum_stock ? (
-                        <span className="stock-page__status stock-page__status--low">
-                          Estoque baixo
-                        </span>
-                      ) : (
-                        <span className="stock-page__status stock-page__status--ok">
-                          Disponível
-                        </span>
-                      )}
-                    </td>
+                        <td>
+                          {!material.active ? (
+                            <span className="stock-page__status stock-page__status--inactive">
+                              Inativo
+                            </span>
+                          ) : material.current_stock <=
+                            material.minimum_stock ? (
+                            <span className="stock-page__status stock-page__status--low">
+                              Estoque baixo
+                            </span>
+                          ) : (
+                            <span className="stock-page__status stock-page__status--ok">
+                              Disponível
+                            </span>
+                          )}
+                        </td>
 
-                    <td>
-                      <button
-                        type="button"
-                        className="stock-page__button stock-page__button--details"
-                        onClick={() => void openLots(material)}
-                        disabled={!material.active}
-                      >
-                        Ver lotes
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        <td>
+                          <button
+                            type="button"
+                            className="stock-page__button stock-page__button--details"
+                            onClick={() => void openLots(material)}
+                            disabled={!material.active}
+                          >
+                            Ver lotes
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -247,8 +271,8 @@ export default function StockPage() {
             <div>
               <h2>Lotes de {selectedMaterial.name}</h2>
               <p>
-                Estoque total registrado: {selectedMaterial.current_stock}{" "}
-                un. ({formatPresentation(selectedMaterial)})
+                Estoque total registrado: {selectedMaterial.current_stock} un. (
+                {formatPresentation(selectedMaterial)})
               </p>
             </div>
 
@@ -265,56 +289,67 @@ export default function StockPage() {
           </div>
 
           {loadingLots ? (
-            <p className="stock-page__message">Carregando lotes...</p>
-          ) : lots.length === 0 ? (
             <p className="stock-page__message">
-              Nenhum lote cadastrado para este material.
+              <LoadingOutlined spin /> Carregando lotes...
             </p>
           ) : (
-            <div className="stock-page__table-wrapper">
-              <table className="stock-page__table">
-                <thead>
-                  <tr>
-                    <th>Lote</th>
-                    <th>Validade</th>
-                    <th>Quantidade disponível</th>
-                    <th>Situação</th>
-                  </tr>
-                </thead>
+            <>
+              {showLotsLoadComplete && (
+                <p className="stock-page__message">
+                  <CheckOutlined />
+                </p>
+              )}
+              {lots.length === 0 ? (
+                <p className="stock-page__message">
+                  Nenhum lote cadastrado para este material.
+                </p>
+              ) : (
+                <div className="stock-page__table-wrapper">
+                  <table className="stock-page__table">
+                    <thead>
+                      <tr>
+                        <th>Lote</th>
+                        <th>Validade</th>
+                        <th>Quantidade disponível</th>
+                        <th>Situação</th>
+                      </tr>
+                    </thead>
 
-                <tbody>
-                  {lots.map((lot) => (
-                    <tr key={lot.id}>
-                      <td>{lot.lot_number}</td>
-                      <td>{formatDate(lot.expiration_date)}</td>
-                      <td>
-                        {lot.current_quantity} un. (
-                        {formatPresentation(selectedMaterial)})
-                      </td>
-                      <td>
-                        {isExpired(lot.expiration_date) ? (
-                          <span className="stock-page__status stock-page__status--inactive">
-                            Vencido
-                          </span>
-                        ) : isExpiringSoon(lot.expiration_date) ? (
-                          <span className="stock-page__status stock-page__status--expiring">
-                            Vence em até 7 dias
-                          </span>
-                        ) : lot.expiration_date ? (
-                          <span className="stock-page__status stock-page__status--ok">
-                            Dentro da validade
-                          </span>
-                        ) : (
-                          <span className="stock-page__status stock-page__status--ok">
-                            Sem validade
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    <tbody>
+                      {lots.map((lot) => (
+                        <tr key={lot.id}>
+                          <td>{lot.lot_number}</td>
+                          <td>{formatDate(lot.expiration_date)}</td>
+                          <td>
+                            {lot.current_quantity} un. (
+                            {formatPresentation(selectedMaterial)})
+                          </td>
+                          <td>
+                            {isExpired(lot.expiration_date) ? (
+                              <span className="stock-page__status stock-page__status--inactive">
+                                Vencido
+                              </span>
+                            ) : isExpiringSoon(lot.expiration_date) ? (
+                              <span className="stock-page__status stock-page__status--expiring">
+                                Vence em até 7 dias
+                              </span>
+                            ) : lot.expiration_date ? (
+                              <span className="stock-page__status stock-page__status--ok">
+                                Dentro da validade
+                              </span>
+                            ) : (
+                              <span className="stock-page__status stock-page__status--ok">
+                                Sem validade
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           )}
         </section>
       )}

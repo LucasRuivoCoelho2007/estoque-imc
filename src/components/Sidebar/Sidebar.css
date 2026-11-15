@@ -1,3 +1,12 @@
+.app-sidebar.ant-layout-sider {
+  min-height: calc(100vh - 64px);
+}
+
+.app-sidebar .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+}
+
 .app-sidebar__menu {
   border: none;
 }
@@ -24,4 +33,30 @@
 .app-sidebar__menu .ant-menu-submenu-arrow::before,
 .app-sidebar__menu .ant-menu-submenu-arrow::after {
   background-color: #fff !important;
+}
+
+.ant-menu-submenu-popup
+  .ant-menu-item:not(:hover):not(.ant-menu-item-selected) {
+  background: var(--color-secondary) !important;
+}
+
+.app-sidebar__logout.ant-btn {
+  flex: 0 0 auto;
+  width: calc(100% - 24px);
+  height: 44px;
+  margin: auto 12px 16px;
+  color: #fff;
+  text-align: left;
+  font-weight: 700;
+}
+
+.app-sidebar:not(.ant-layout-sider-collapsed) .app-sidebar__logout.ant-btn {
+  justify-content: flex-start;
+  padding-left: 30px;
+}
+
+.app-sidebar__logout.ant-btn:hover,
+.app-sidebar__logout.ant-btn:focus-visible {
+  color: #fff !important;
+  background: var(--color-secondary-selected) !important;
 }

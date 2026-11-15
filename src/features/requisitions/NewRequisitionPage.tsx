@@ -65,6 +65,12 @@ export function NewRequisitionPage() {
 
   // Envia os itens ao servidor, que registra a requisição sem movimentar o estoque.
   async function submit(values: { items: RequestItemInput[] }) {
+    if (hasShortage) {
+      messageApi.error(
+        "Reduza a quantidade para não ultrapassar o estoque disponível.",
+      );
+      return;
+    }
     setSubmitting(true);
     setCreated(null);
     try {
@@ -143,7 +149,7 @@ export function NewRequisitionPage() {
               : "success"
           }
           showIcon
-          message={`Requisição #${created.id} enviada para análise`}
+          message={`Requisição ${created.id} enviada para análise`}
           description={
             <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
               {created.items.map((item) => (
@@ -279,13 +285,18 @@ export function NewRequisitionPage() {
             <Alert
               type="warning"
               showIcon
-              message="A quantidade solicitada supera o saldo exibido para algum produto."
-              description="O saldo é informado ao solicitante; isso não impede o envio da requisição para análise."
+              message="A quantidade solicitada supera o saldo disponível."
+              description="Reduza a quantidade para habilitar o envio da requisição."
               style={{ marginBottom: 16 }}
             />
           )}
           <Space>
-            <Button type="primary" htmlType="submit" loading={submitting}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={submitting}
+              disabled={submitting || hasShortage}
+            >
               Enviar requisição
             </Button>
           </Space>
