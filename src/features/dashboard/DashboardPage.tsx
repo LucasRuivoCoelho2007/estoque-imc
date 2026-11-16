@@ -19,6 +19,7 @@ import {
   InboxOutlined,
   PlusOutlined,
   ReloadOutlined,
+  WarningFilled,
   WarningOutlined,
 } from "@ant-design/icons";
 import { api } from "../../api";
@@ -65,12 +66,26 @@ const movementColors: Record<RecentMovement["type"], string> = {
 const lowStockColumns: ColumnsType<LowStockMaterial> = [
   { title: "Produto", dataIndex: "name", key: "name" },
   { title: "Unidade", dataIndex: "unit", key: "unit", render: (unit) => unit || "—" },
-  { title: "Saldo", dataIndex: "currentStock", key: "currentStock" },
+  {
+    title: "Saldo",
+    dataIndex: "currentStock",
+    key: "currentStock",
+    render: (stock: number, material: LowStockMaterial) => (
+      <Tag color={stock <= material.minimumStock ? "red" : "green"}>
+        {stock}
+      </Tag>
+    ),
+  },
   { title: "Mínimo", dataIndex: "minimumStock", key: "minimumStock" },
   {
     title: "Faltam",
     dataIndex: "missingQuantity",
     key: "missingQuantity",
+    render: (quantity: number) => (
+      <Typography.Text strong type="danger">
+        {quantity}
+      </Typography.Text>
+    ),
   },
 ];
 
@@ -143,6 +158,7 @@ export function DashboardPage({
       : [
           { key: "materiais", label: "Produtos", icon: <AppstoreOutlined /> },
           { key: "entradas", label: "Registrar entrada", icon: <PlusOutlined /> },
+          { key: "nova-requisicao", label: "Nova requisição", icon: <FileAddOutlined /> },
           { key: "pendentes", label: "Requisições recebidas", icon: <FileTextOutlined /> },
           { key: "pagestoque", label: "Consultar estoque", icon: <InboxOutlined /> },
           { key: "alertas", label: "Alertas de estoque", icon: <WarningOutlined /> },
@@ -227,14 +243,39 @@ export function DashboardPage({
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
           <Card
-            className="dashboard-page__panel"
-            title="Produtos com estoque baixo"
+            className={`dashboard-page__panel dashboard-page__low-stock${data?.lowStockCount ? " dashboard-page__low-stock--alert" : ""}`}
+            title={
+              <span className="dashboard-page__low-stock-title">
+                <WarningFilled />
+                <span>Produtos com estoque baixo</span>
+                <Tag color={data?.lowStockCount ? "red" : "green"}>
+                  {loading
+                    ? "Verificando"
+                    : data?.lowStockCount
+                      ? `${data.lowStockCount} alerta${data.lowStockCount === 1 ? "" : "s"}`
+                      : "Tudo certo"}
+                </Tag>
+              </span>
+            }
             extra={
-              <Button type="link" onClick={() => onNavigate("alertas")}>
+              <Button
+                type="link"
+                danger={Boolean(data?.lowStockCount)}
+                onClick={() => onNavigate("alertas")}
+              >
                 Ver alertas
               </Button>
             }
           >
+            {Boolean(data?.lowStockCount) && (
+              <div className="dashboard-page__low-stock-notice" role="status">
+                <WarningFilled />
+                <span>
+                  {data?.lowStockCount} produto
+                  {data?.lowStockCount === 1 ? "" : "s"} abaixo do estoque mínimo
+                </span>
+              </div>
+            )}
             <Table
               rowKey="id"
               columns={lowStockColumns}

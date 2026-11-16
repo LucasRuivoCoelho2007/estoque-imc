@@ -36,6 +36,59 @@
   gap: 12px;
 }
 
+.dashboard-page__low-stock {
+  overflow: hidden;
+  border: 1px solid #ffccc7;
+  border-top: 4px solid #cf1322;
+  background: #fffafa;
+}
+
+.dashboard-page__low-stock--alert {
+  border-color: #ff7875;
+  border-top-color: #a8071a;
+  box-shadow: 0 4px 16px rgb(207 19 34 / 14%);
+}
+
+.dashboard-page__low-stock .ant-card-head {
+  background: #fff1f0;
+  border-bottom-color: #ffccc7;
+}
+
+.dashboard-page__low-stock--alert .ant-card-head {
+  background: #fff1f0;
+}
+
+.dashboard-page__low-stock-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #a8071a;
+}
+
+.dashboard-page__low-stock-title > .anticon {
+  font-size: 17px;
+}
+
+.dashboard-page__low-stock-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid #ffa39e;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #a8071a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dashboard-page__low-stock .ant-table-thead > tr > th {
+  background: #fff1f0;
+  color: #820014;
+}
+
 @media (max-width: 700px) {
   .dashboard-page {
     padding: 16px;
