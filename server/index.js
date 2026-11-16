@@ -456,7 +456,7 @@ function requisitionListSql(whereClause = "") {
            r.notes,
            r.created_at AS "createdAt",
            requester.name AS "requesterName",
-           d.name AS "departmentName",
+           COALESCE(d.name, 'Sem setor') AS "departmentName",
            COALESCE(
              json_agg(json_build_object(
                'materialId', m.id::text,
@@ -468,7 +468,7 @@ function requisitionListSql(whereClause = "") {
            ) AS items
       FROM requisitions r
       JOIN users requester ON requester.id = r.requester_id
-      JOIN departments d ON d.id = r.department_id
+      LEFT JOIN departments d ON d.id = r.department_id
       LEFT JOIN requisition_items ri ON ri.requisition_id = r.id
       LEFT JOIN materials m ON m.id = ri.material_id
       ${whereClause}
@@ -665,7 +665,6 @@ app.post(
 app.get(
   "/api/requisitions/materials",
   requireAuth,
-  requireRequester,
   async (_req, res, next) => {
     try {
       const { rows } = await pool.query(`
@@ -756,11 +755,154 @@ app.get("/api/dashboard", requireAuth, async (req, res, next) => {
   }
 });
 
+app.get("/api/movements", requireAuth, async (req, res, next) => {
+  const { from, to, bucket, timeZone } = req.query;
+  const page = Number(req.query.page ?? 1);
+  const pageSize = Number(req.query.pageSize ?? 50);
+  const validTimestamp = (value) =>
+    typeof value === "string" &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(value).toISOString() === value;
+
+  if (!validTimestamp(from) || !validTimestamp(to) || from >= to) {
+    return res.status(400).json({ message: "Período inválido para o histórico." });
+  }
+
+  if (!["hour", "day", "month"].includes(bucket)) {
+    return res.status(400).json({ message: "Agrupamento inválido para o histórico." });
+  }
+
+  if (!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+    return res.status(400).json({ message: "Página inválida para o histórico." });
+  }
+
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
+    return res.status(400).json({ message: "Tamanho de página inválido para o histórico." });
+  }
+
+  if (!["admin", "stock_manager", "requester"].includes(req.user.role)) {
+    return res.status(403).json({ message: "Você não tem permissão para acessar o histórico." });
+  }
+
+  try {
+    new Intl.DateTimeFormat("pt-BR", { timeZone });
+  } catch {
+    return res.status(400).json({ message: "Fuso horário inválido para o histórico." });
+  }
+
+  const values = [from, to];
+  const requesterId = req.user.role === "requester" ? req.user.id : null;
+  const where = `
+    sm.occurred_at >= $1::timestamptz
+    AND sm.occurred_at < $2::timestamptz
+  `;
+
+  try {
+    const [
+      summaryResult,
+      movementResult,
+      bucketResult,
+      topExitedResult,
+      topRequestedResult,
+    ] = await Promise.all([
+      pool.query(
+        `
+          SELECT count(*)::int AS "totalCount",
+                 count(*) FILTER (WHERE sm.type = 'entry')::int AS "entryCount",
+                 count(*) FILTER (WHERE sm.type = 'exit')::int AS "exitCount",
+                 COALESCE(sum(sm.quantity) FILTER (WHERE sm.type = 'entry'), 0)::float8 AS "entryQuantity",
+                 COALESCE(sum(sm.quantity) FILTER (WHERE sm.type = 'exit'), 0)::float8 AS "exitQuantity"
+            FROM stock_movements sm
+           WHERE ${where}
+        `,
+        values,
+      ),
+      pool.query(
+        `
+          SELECT sm.id::text, m.name AS "materialName", u.name AS "userName",
+                 sm.type, sm.quantity, sm.notes,
+                 sm.occurred_at AS "occurredAt"
+            FROM stock_movements sm
+            JOIN materials m ON m.id = sm.material_id
+            JOIN users u ON u.id = sm.user_id
+           WHERE ${where}
+           ORDER BY sm.occurred_at DESC, sm.id DESC
+           LIMIT $3 OFFSET $4
+        `,
+        [...values, pageSize, (page - 1) * pageSize],
+      ),
+      pool.query(
+        `
+          SELECT date_trunc($3, sm.occurred_at AT TIME ZONE $4)::text AS period,
+                 COALESCE(sum(sm.quantity) FILTER (WHERE sm.type = 'entry'), 0)::float8 AS "entryQuantity",
+                 COALESCE(sum(sm.quantity) FILTER (WHERE sm.type = 'exit'), 0)::float8 AS "exitQuantity"
+            FROM stock_movements sm
+           WHERE ${where}
+           GROUP BY date_trunc($3, sm.occurred_at AT TIME ZONE $4)
+           ORDER BY period
+        `,
+        [...values, bucket, timeZone],
+      ),
+      pool.query(
+        `
+          SELECT m.id::text, m.name AS "materialName",
+                 sum(sm.quantity)::float8 AS quantity,
+                 count(*)::int AS "activityCount"
+            FROM stock_movements sm
+            JOIN materials m ON m.id = sm.material_id
+           WHERE sm.occurred_at >= $1::timestamptz
+             AND sm.occurred_at < $2::timestamptz
+             AND sm.type = 'exit'
+           GROUP BY m.id, m.name
+           ORDER BY quantity DESC, m.name, m.id
+           LIMIT 10
+        `,
+        values,
+      ),
+      pool.query(
+        `
+          SELECT m.id::text, m.name AS "materialName",
+                 sum(ri.quantity)::float8 AS quantity,
+                 count(DISTINCT r.id)::int AS "activityCount"
+            FROM requisitions r
+            JOIN requisition_items ri ON ri.requisition_id = r.id
+            JOIN materials m ON m.id = ri.material_id
+           WHERE r.created_at >= $1::timestamptz
+             AND r.created_at < $2::timestamptz
+             AND ($3::bigint IS NULL OR r.requester_id = $3)
+           GROUP BY m.id, m.name
+           ORDER BY quantity DESC, m.name, m.id
+           LIMIT 10
+        `,
+        [...values, requesterId],
+      ),
+    ]);
+
+    res.json({
+      movements: movementResult.rows,
+      summary: summaryResult.rows[0],
+      buckets: bucketResult.rows,
+      topExited: topExitedResult.rows,
+      topRequested: topRequestedResult.rows,
+      page,
+      pageSize,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.post(
   "/api/requisitions",
   requireAuth,
-  requireRequester,
   async (req, res, next) => {
+    if (!["admin", "stock_manager", "requester"].includes(req.user.role)) {
+      return res.status(403).json({
+        message:
+          "Apenas solicitantes, administradores e responsáveis pelo almoxarifado podem criar requisições.",
+      });
+    }
+
     const { items } = req.body ?? {};
     if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
       return res.status(400).json({
@@ -794,14 +936,23 @@ app.post(
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const { rows: requesterRows } = await client.query(
-          `SELECT u.department_id AS "departmentId", d.name AS "departmentName"
-             FROM users u
-             JOIN departments d ON d.id = u.department_id AND d.active = true
-            WHERE u.id = $1 AND u.active = true
-            FOR SHARE OF u, d`,
-          [req.user.id],
-        );
+        const { rows: requesterRows } = req.user.role === "admin"
+          ? await client.query(
+              `SELECT u.department_id AS "departmentId", d.name AS "departmentName"
+                 FROM users u
+                 LEFT JOIN departments d ON d.id = u.department_id
+                WHERE u.id = $1 AND u.active = true
+                FOR SHARE OF u`,
+              [req.user.id],
+            )
+          : await client.query(
+              `SELECT u.department_id AS "departmentId", d.name AS "departmentName"
+                 FROM users u
+                 JOIN departments d ON d.id = u.department_id AND d.active = true
+                WHERE u.id = $1 AND u.active = true
+                FOR SHARE OF u, d`,
+              [req.user.id],
+            );
         if (!requesterRows[0]) {
           await client.query("ROLLBACK");
           return res.status(409).json({
@@ -877,7 +1028,9 @@ app.post(
           requisition.id,
           {
             itemCount: normalizedItems.length,
-            departmentId: String(requesterRows[0].departmentId),
+            departmentId: requesterRows[0].departmentId
+              ? String(requesterRows[0].departmentId)
+              : null,
           },
         );
         await client.query("COMMIT");

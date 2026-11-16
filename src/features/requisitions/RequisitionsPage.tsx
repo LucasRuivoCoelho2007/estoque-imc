@@ -24,7 +24,7 @@ type Requisition = {
   status: string;
   createdAt: string;
   requesterName: string;
-  departmentName: string;
+  departmentName: string | null;
   notes: string | null;
   items: RequisitionItem[];
 };

@@ -14,6 +14,7 @@ import StockPage from "../../features/stock/StockPage";
 import LowStockPage from "../../features/stock/LowStockPage";
 import EntriesPage from "../../features/entries/EntriesPage";
 import { DashboardPage } from "../../features/dashboard/DashboardPage";
+import { HistoryPage } from "../../features/history/HistoryPage";
 import { colors } from "../../theme/colors";
 import type { AuthUser } from "../../App";
 import "./AppLayout.css";
@@ -48,6 +49,7 @@ const rolePagePermissions: Record<string, string[]> = {
     "entradas",
     "alertas",
     "requisicoes",
+    "nova-requisicao",
     "pendentes",
     "historico",
     "relatorios",
@@ -213,8 +215,7 @@ export function AppLayout({
             <UsersPage currentUserId={user.id} />
           ) : selectedPage === "setores" && user.role === "admin" ? (
             <DepartmentsPage />
-          ) : selectedPage === "nova-requisicao" &&
-            user.role === "requester" ? (
+          ) : selectedPage === "nova-requisicao" ? (
             <NewRequisitionPage />
           ) : selectedPage === "minhas-requisicoes" &&
             user.role === "requester" ? (
@@ -227,8 +228,10 @@ export function AppLayout({
             <StockPage />
           ) : selectedPage === "entradas" && canManageStock ? (
             <EntriesPage />
+          ) : selectedPage === "historico" ? (
+            <HistoryPage />
           ) : selectedPage === "alertas" ? (
-            <LowStockPage />
+            <LowStockPage role={user.role} />
           ) : (
             <div className="app-page">Módulo ainda não implementado.</div>
           )}

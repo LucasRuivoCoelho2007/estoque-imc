@@ -6,7 +6,6 @@ import {
   FileAddOutlined,
   FileTextOutlined,
   HistoryOutlined,
-  BarChartOutlined,
   UserOutlined,
   TeamOutlined,
   SettingOutlined,
@@ -60,11 +59,6 @@ const menuItems = [
     label: "Histórico",
   },
   {
-    key: "relatorios",
-    icon: <BarChartOutlined />,
-    label: "Relatórios",
-  },
-  {
     key: "administracao",
     icon: <SettingOutlined />,
     label: "Administração",
@@ -92,9 +86,9 @@ const roleMenuPermissions: Record<string, string[]> = {
     "entradas",
     "alertas",
     "requisicoes",
+    "nova-requisicao",
     "pendentes",
     "historico",
-    "relatorios",
     "administracao",
     "usuarios",
     "setores",
@@ -107,9 +101,9 @@ const roleMenuPermissions: Record<string, string[]> = {
     "entradas",
     "alertas",
     "requisicoes",
+    "nova-requisicao",
     "pendentes",
     "historico",
-    "relatorios",
   ],
   requester: [
     "dashboard",
@@ -192,7 +186,7 @@ export function Sidebar({
   const allowedRequisitionItems =
     role === "requester"
       ? new Set(["nova-requisicao", "minhas-requisicoes"])
-      : new Set(["pendentes"]);
+      : new Set(["nova-requisicao", "pendentes"]);
 
   const items = menuItems
     .filter((item) => allowedPages.has(item.key))
@@ -285,7 +279,6 @@ export function Sidebar({
       className="app-sidebar__menu"
       mode="inline"
       selectedKeys={[selectedKey]}
-      defaultOpenKeys={["estoque", "requisicoes"]}
       items={items}
       onClick={({ key }) => onSelect(key)}
       style={{ backgroundColor: colors.sidebar }}
