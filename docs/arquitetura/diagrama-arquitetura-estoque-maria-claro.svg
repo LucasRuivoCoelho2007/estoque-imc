@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1120" viewBox="0 0 1440 1120" role="img" aria-labelledby="title desc">
+  <title id="title">Arquitetura do sistema Estoque Maria Claro</title>
+  <desc id="desc">Diagrama cliente-servidor com interface web React e TypeScript, API Node.js e Express e banco PostgreSQL. Docker Compose aparece somente como ferramenta de execução local durante o desenvolvimento.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#171717"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #171717; }
+      .outline { fill: #fff; stroke: #171717; stroke-width: 3; }
+      .module { fill: #fff; stroke: #171717; stroke-width: 2.5; }
+      .title { font-size: 30px; font-weight: 700; }
+      .section { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+      .label { font-size: 20px; font-weight: 700; }
+      .body { font-size: 18px; }
+      .small { font-size: 16px; }
+      .connector { fill: none; stroke: #171717; stroke-width: 2.8; marker-start: url(#arrow); marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1440" height="1120" fill="#fff"/>
+
+  <text x="720" y="58" text-anchor="middle" class="title">Arquitetura do sistema Estoque Maria Claro</text>
+
+  <!-- Cliente -->
+  <rect x="80" y="102" width="1280" height="226" rx="28" class="outline"/>
+
+  <!-- Ícone de computador -->
+  <g fill="none" stroke="#171717" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="180" y="151" width="150" height="94" rx="5"/>
+    <path d="M255 246v27m-36 0h72m-112 0h152l11 20H168z"/>
+    <rect x="350" y="151" width="56" height="139" rx="5"/>
+    <circle cx="369" cy="172" r="3.5" fill="#171717"/>
+    <circle cx="387" cy="172" r="3.5" fill="#171717"/>
+    <circle cx="369" cy="192" r="3.5" fill="#171717"/>
+    <circle cx="387" cy="192" r="3.5" fill="#171717"/>
+    <path d="M365 213h27m-27 14h27m-27 14h27"/>
+  </g>
+  <rect x="480" y="148" width="800" height="132" rx="16" class="module"/>
+  <text x="880" y="188" text-anchor="middle" class="section">INTERFACE WEB</text>
+  <text x="880" y="225" text-anchor="middle" class="body">React · TypeScript · Ant Design</text>
+  <text x="880" y="255" text-anchor="middle" class="small">Perfis: Administrador · Responsável pelo estoque · Solicitante</text>
+
+  <text x="720" y="370" text-anchor="middle" class="section">CLIENTE</text>
+
+  <!-- Comunicação cliente-servidor -->
+  <path d="M720 397v72" class="connector"/>
+  <rect x="788" y="410" width="354" height="52" rx="10" fill="#fff"/>
+  <text x="965" y="432" text-anchor="middle" class="small" font-weight="700">HTTP · JSON</text>
+  <text x="965" y="452" text-anchor="middle" class="small">cookie de sessão</text>
+
+  <text x="720" y="502" text-anchor="middle" class="section">SERVIDOR</text>
+
+  <!-- Servidor -->
+  <rect x="80" y="526" width="1280" height="456" rx="42" class="outline"/>
+
+  <!-- API e módulos -->
+  <rect x="120" y="562" width="820" height="384" rx="30" class="outline"/>
+  <text x="530" y="603" text-anchor="middle" class="section">API HTTP · NODE.JS + EXPRESS</text>
+
+  <rect x="160" y="628" width="350" height="78" rx="13" class="module"/>
+  <text x="335" y="660" text-anchor="middle" class="label">Autenticação</text>
+  <text x="335" y="686" text-anchor="middle" class="small">e perfis de acesso</text>
+
+  <rect x="540" y="628" width="350" height="78" rx="13" class="module"/>
+  <text x="715" y="660" text-anchor="middle" class="label">Materiais e estoque</text>
+  <text x="715" y="686" text-anchor="middle" class="small">painel · consulta de estoque</text>
+
+  <rect x="160" y="728" width="350" height="78" rx="13" class="module"/>
+  <text x="335" y="760" text-anchor="middle" class="label">Entradas e lotes</text>
+  <text x="335" y="786" text-anchor="middle" class="small">movimentações de estoque</text>
+
+  <rect x="540" y="728" width="350" height="78" rx="13" class="module"/>
+  <text x="715" y="775" text-anchor="middle" class="label">Requisições</text>
+
+  <rect x="350" y="828" width="350" height="78" rx="13" class="module"/>
+  <text x="525" y="860" text-anchor="middle" class="label">Administração</text>
+  <text x="525" y="886" text-anchor="middle" class="small">usuários · setores · auditoria</text>
+
+  <!-- Banco PostgreSQL -->
+  <text x="1145" y="620" text-anchor="middle" class="section">BANCO DE DADOS</text>
+  <g stroke="#171717" stroke-width="3" fill="#fff">
+    <ellipse cx="1145" cy="668" rx="94" ry="25"/>
+    <path d="M1051 668v128c0 14 42 25 94 25s94-11 94-25V668"/>
+    <path d="M1051 710c0 14 42 25 94 25s94-11 94-25M1051 752c0 14 42 25 94 25s94-11 94-25" fill="none"/>
+    <ellipse cx="1145" cy="668" rx="94" ry="25" fill="#fff"/>
+  </g>
+  <text x="1145" y="700" text-anchor="middle" class="label">PostgreSQL</text>
+  <text x="1145" y="828" text-anchor="middle" class="small">usuários · materiais</text>
+  <text x="1145" y="852" text-anchor="middle" class="small">requisições · movimentações</text>
+  <text x="1145" y="876" text-anchor="middle" class="small">sessões · auditoria</text>
+
+  <path d="M955 756h80" class="connector"/>
+  <rect x="963" y="718" width="65" height="28" rx="7" fill="#fff"/>
+  <text x="995" y="738" text-anchor="middle" class="small" font-weight="700">SQL</text>
+
+  <!-- Nota separada: Docker é ferramenta local de execução -->
+  <rect x="180" y="1000" width="1080" height="48" rx="12" fill="#fff" stroke="#555" stroke-width="2" stroke-dasharray="8 7"/>
+  <text x="720" y="1031" text-anchor="middle" class="small">Desenvolvimento local: PostgreSQL executado com Docker Compose</text>
+
+  <text x="720" y="1090" text-anchor="middle" class="body">Fonte: Elaborado pela equipe.</text>
+</svg>
