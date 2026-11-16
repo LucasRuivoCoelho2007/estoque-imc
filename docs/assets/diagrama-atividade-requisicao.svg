@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1780" viewBox="0 0 1800 1780" role="img" aria-labelledby="title desc">
+  <title id="title">Atividades do processo de requisição de materiais</title>
+  <desc id="desc">Diagrama de atividades em três raias: Solicitante, Sistema e Administrador. Apresenta criação, validação, análise e aprovação ou negativa de uma requisição de materiais.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#171717"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #171717; }
+      .lane { fill: #fff; stroke: #171717; stroke-width: 2.4; }
+      .header { font-size: 21px; font-weight: 700; letter-spacing: .4px; }
+      .activity { fill: #fff; stroke: #171717; stroke-width: 2.3; }
+      .action { font-size: 18px; }
+      .decision { fill: #fff; stroke: #171717; stroke-width: 2.3; }
+      .decision-text { font-size: 17px; font-weight: 600; }
+      .edge-label { font-size: 16px; font-weight: 700; }
+      .flow { fill: none; stroke: #171717; stroke-width: 2.4; marker-end: url(#arrow); stroke-linejoin: round; stroke-linecap: round; }
+      .thin { fill: none; stroke: #171717; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+      .note { font-size: 15px; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1780" fill="#fff"/>
+
+  <!-- Raias -->
+  <rect x="60" y="50" width="1680" height="1660" rx="14" class="lane"/>
+  <line x1="560" y1="50" x2="560" y2="1710" stroke="#171717" stroke-width="2.4"/>
+  <line x1="1170" y1="50" x2="1170" y2="1710" stroke="#171717" stroke-width="2.4"/>
+  <line x1="60" y1="125" x2="1740" y2="125" stroke="#171717" stroke-width="2.4"/>
+  <text x="310" y="98" text-anchor="middle" class="header">SOLICITANTE</text>
+  <text x="865" y="98" text-anchor="middle" class="header">SISTEMA</text>
+  <text x="1455" y="98" text-anchor="middle" class="header">ADMINISTRADOR</text>
+
+  <!-- Início e ações do solicitante -->
+  <circle cx="310" cy="165" r="14" fill="#171717"/>
+  <path d="M310 179V210" class="flow"/>
+  <rect x="100" y="210" width="420" height="76" rx="16" class="activity"/>
+  <text x="310" y="256" text-anchor="middle" class="action">Acessar “Nova requisição”</text>
+  <path d="M310 286V330" class="flow"/>
+  <rect x="100" y="330" width="420" height="100" rx="16" class="activity"/>
+  <text x="310" y="371" text-anchor="middle" class="action">Selecionar materiais ativos</text>
+  <text x="310" y="399" text-anchor="middle" class="action">e informar quantidades</text>
+  <path d="M310 430V475" class="flow"/>
+  <rect x="100" y="475" width="420" height="76" rx="16" class="activity"/>
+  <text x="310" y="521" text-anchor="middle" class="action">Enviar a requisição</text>
+
+  <!-- Validação do sistema -->
+  <path d="M520 513H660" class="flow"/>
+  <rect x="660" y="460" width="430" height="100" rx="16" class="activity"/>
+  <text x="875" y="499" text-anchor="middle" class="action">Validar acesso, setor ativo,</text>
+  <text x="875" y="527" text-anchor="middle" class="action">produtos e quantidades</text>
+  <path d="M875 560V590" class="flow"/>
+  <polygon points="875,590 965,650 875,710 785,650" class="decision"/>
+  <text x="875" y="646" text-anchor="middle" class="decision-text">Dados</text>
+  <text x="875" y="667" text-anchor="middle" class="decision-text">válidos?</text>
+
+  <!-- Caminho inválido: corrigir e reenviar -->
+  <path d="M785 650H700V735" class="flow"/>
+  <text x="735" y="638" text-anchor="middle" class="edge-label">Não</text>
+  <rect x="640" y="735" width="470" height="78" rx="16" class="activity"/>
+  <text x="875" y="782" text-anchor="middle" class="action">Exibir erro e solicitar correção</text>
+  <path d="M640 774H520" class="flow"/>
+  <rect x="100" y="735" width="420" height="78" rx="16" class="activity"/>
+  <text x="310" y="782" text-anchor="middle" class="action">Corrigir os dados do formulário</text>
+  <path d="M100 774H78V380H100" class="flow"/>
+
+  <!-- Caminho válido e fila de análise -->
+  <path d="M875 710V835" class="flow"/>
+  <text x="894" y="758" class="edge-label">Sim</text>
+  <rect x="640" y="835" width="470" height="108" rx="16" class="activity"/>
+  <text x="875" y="872" text-anchor="middle" class="action">Salvar como PENDENTE e registrar auditoria</text>
+  <text x="875" y="900" text-anchor="middle" class="action">itens salvos; estoque ainda não é baixado</text>
+  <path d="M1110 889H1240" class="flow"/>
+  <rect x="1240" y="835" width="430" height="78" rx="16" class="activity"/>
+  <text x="1455" y="882" text-anchor="middle" class="action">Consultar requisições pendentes</text>
+  <path d="M1455 913V940" class="flow"/>
+  <rect x="1240" y="940" width="430" height="78" rx="16" class="activity"/>
+  <text x="1455" y="987" text-anchor="middle" class="action">Analisar itens e disponibilidade</text>
+  <path d="M1455 1018V1030" class="flow"/>
+  <polygon points="1455,1030 1540,1085 1455,1140 1370,1085" class="decision"/>
+  <text x="1455" y="1091" text-anchor="middle" class="decision-text">Aprovar?</text>
+
+  <!-- Negativa -->
+  <path d="M1370 1085H1175V1335H895" class="flow"/>
+  <text x="1260" y="1073" text-anchor="middle" class="edge-label">Não · negar</text>
+  <rect x="625" y="1280" width="270" height="110" rx="16" class="activity"/>
+  <text x="760" y="1318" text-anchor="middle" class="action">Gravar NEGADA,</text>
+  <text x="760" y="1344" text-anchor="middle" class="action">comentário opcional</text>
+  <text x="760" y="1370" text-anchor="middle" class="action">e auditoria</text>
+
+  <!-- Aprovação e validação final do saldo -->
+  <path d="M1455 1140V1205H1100V1360H1080" class="flow"/>
+  <text x="1350" y="1192" text-anchor="middle" class="edge-label">Sim · aprovar</text>
+  <polygon points="1000,1300 1080,1360 1000,1420 920,1360" class="decision"/>
+  <text x="1000" y="1353" text-anchor="middle" class="decision-text">Materiais ativos</text>
+  <text x="1000" y="1375" text-anchor="middle" class="decision-text">e saldo suficiente?</text>
+
+  <path d="M1000 1420V1470H885V1500" class="flow"/>
+  <text x="1018" y="1453" class="edge-label">Sim</text>
+  <rect x="600" y="1500" width="285" height="110" rx="16" class="activity"/>
+  <text x="742" y="1537" text-anchor="middle" class="action">Baixar saldo, registrar</text>
+  <text x="742" y="1563" text-anchor="middle" class="action">saídas e aprovar</text>
+  <text x="742" y="1589" text-anchor="middle" class="action">com auditoria</text>
+
+  <path d="M1080 1360H1165V1555H1150" class="flow"/>
+  <text x="1110" y="1343" text-anchor="middle" class="edge-label">Não</text>
+  <rect x="900" y="1500" width="250" height="110" rx="16" class="activity"/>
+  <text x="1025" y="1531" text-anchor="middle" class="action">Informar saldo</text>
+  <text x="1025" y="1555" text-anchor="middle" class="action">insuficiente; manter</text>
+  <text x="1025" y="1579" text-anchor="middle" class="action">requisição pendente</text>
+  <text x="1025" y="1600" text-anchor="middle" class="note">sem alterar estoque</text>
+  <path d="M1025 1610V1645" class="flow"/>
+  <circle cx="1025" cy="1662" r="15" fill="#fff" stroke="#171717" stroke-width="3"/>
+  <circle cx="1025" cy="1662" r="8" fill="#171717"/>
+
+  <!-- Situação exibida ao solicitante -->
+  <path d="M625 1335H560V1504H520" class="flow"/>
+  <path d="M600 1555H555V1504H520" class="flow"/>
+  <rect x="100" y="1458" width="420" height="92" rx="16" class="activity"/>
+  <text x="310" y="1496" text-anchor="middle" class="action">Consultar situação atualizada</text>
+  <text x="310" y="1524" text-anchor="middle" class="action">na lista de requisições</text>
+  <path d="M310 1550V1620" class="flow"/>
+  <circle cx="310" cy="1638" r="17" fill="#fff" stroke="#171717" stroke-width="3"/>
+  <circle cx="310" cy="1638" r="9" fill="#171717"/>
+</svg>
