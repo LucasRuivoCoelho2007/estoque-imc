@@ -71,6 +71,8 @@ npm run admin:create
 
 O comando manual solicita os dados do primeiro administrador. Crie essa conta uma vez; novos usuários são cadastrados depois pela tela **Administração > Usuários**.
 
+Os dois comandos aplicam automaticamente as migrações pendentes antes de criar o administrador. Se uma tentativa anterior mostrou `relation "users" does not exist`, execute novamente o comando após atualizar o projeto; não é necessário apagar o banco ou recriar o volume do Docker.
+
 Se o PowerShell bloquear a execução do `npm` por política de scripts, o comando `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` resolve temporariamente para a sessão atual.
 
 ## Iniciar o sistema
