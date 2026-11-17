@@ -197,6 +197,7 @@ function RequisitionList({
         scroll={{ x: showRequester ? 760 : 640 }}
         expandable={{
           columnWidth: 180,
+          expandRowByClick: showRequester,
           expandIcon: ({ expanded, onExpand, record, prefixCls }) => (
             <span
               style={{
