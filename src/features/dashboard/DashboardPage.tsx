@@ -223,7 +223,7 @@ export function DashboardPage({
       </Row>
 
       <Card
-        className="dashboard-page__panel"
+        className="dashboard-page__panel dashboard-page__shortcuts-panel"
         title="Atalhos"
         extra={<Typography.Text type="secondary">Acesso rápido às principais funções</Typography.Text>}
       >

@@ -98,3 +98,23 @@
     flex-direction: column;
   }
 }
+
+@media (max-width: 480px) {
+  .dashboard-page__shortcuts-panel .ant-card-head-wrapper {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .dashboard-page__shortcuts-panel .ant-card-head-title {
+    width: 100%;
+    overflow: visible;
+    padding: 12px 0 0;
+    white-space: normal;
+  }
+
+  .dashboard-page__shortcuts-panel .ant-card-extra {
+    margin-inline-start: 0;
+    padding: 0 0 12px;
+  }
+}

@@ -64,6 +64,57 @@ async function writeAudit(
   );
 }
 
+async function recordLotConsumption(client, materialId, userId, quantity, notes) {
+  const { rows: lots } = await client.query(
+    `SELECT id, current_quantity
+       FROM material_lots
+      WHERE material_id = $1 AND current_quantity > 0
+      ORDER BY expiration_date ASC NULLS LAST, created_at ASC, id ASC
+      FOR UPDATE`,
+    [materialId],
+  );
+
+  let remaining = quantity;
+  const movements = [];
+  for (const lot of lots) {
+    if (remaining <= 0) break;
+    const quantityFromLot = Math.min(Number(lot.current_quantity), remaining);
+    await client.query(
+      `UPDATE material_lots
+          SET current_quantity = current_quantity - $2
+        WHERE id = $1`,
+      [lot.id, quantityFromLot],
+    );
+    const { rows } = await client.query(
+      `INSERT INTO stock_movements
+         (material_id, user_id, type, quantity, notes, lot_id)
+       VALUES ($1, $2, 'exit', $3, $4, $5)
+       RETURNING id, material_id AS "materialId",
+                 user_id AS "userId", occurred_at AS "occurredAt",
+                 type, quantity, notes, lot_id AS "lotId"`,
+      [materialId, userId, quantityFromLot, notes, lot.id],
+    );
+    movements.push(rows[0]);
+    remaining -= quantityFromLot;
+  }
+
+  // Mantém saídas de saldos legados que ainda não possuem vínculo com lote.
+  if (remaining > 0) {
+    const { rows } = await client.query(
+      `INSERT INTO stock_movements
+         (material_id, user_id, type, quantity, notes)
+       VALUES ($1, $2, 'exit', $3, $4)
+       RETURNING id, material_id AS "materialId",
+                 user_id AS "userId", occurred_at AS "occurredAt",
+                 type, quantity, notes, lot_id AS "lotId"`,
+      [materialId, userId, remaining, notes],
+    );
+    movements.push(rows[0]);
+  }
+
+  return movements;
+}
+
 function safeUser(row) {
   return {
     id: row.id,
@@ -611,16 +662,12 @@ app.post(
                 WHERE id = $1`,
               [item.id, item.quantity],
             );
-            await client.query(
-              `INSERT INTO stock_movements
-                 (material_id, user_id, type, quantity, notes)
-               VALUES ($1, $2, 'exit', $3, $4)`,
-              [
-                item.id,
-                req.user.id,
-                item.quantity,
-                `Requisição #${requisitionId} aprovada${normalizedComment ? `: ${normalizedComment}` : ""}`,
-              ],
+            await recordLotConsumption(
+              client,
+              item.id,
+              req.user.id,
+              item.quantity,
+              `Requisição #${requisitionId} aprovada${normalizedComment ? `: ${normalizedComment}` : ""}`,
             );
           }
         }
@@ -1345,6 +1392,13 @@ app.post(
       });
     }
 
+    if (type === "entry") {
+      return res.status(400).json({
+        message:
+          "Registre entradas pela rota /api/materials/entries para informar lote e validade.",
+      });
+    }
+
     if (
       notes !== undefined &&
       (typeof notes !== "string" || notes.length > 2000)
@@ -1372,28 +1426,16 @@ app.post(
           });
         }
 
-        const update =
-          type === "entry"
-            ? await client.query(
-                `
-              UPDATE materials
-                 SET current_stock = current_stock + $2,
-                     updated_at = now()
-               WHERE id = $1
-               RETURNING id, name, current_stock, minimum_stock, unit
-            `,
-                [materialId, quantity],
-              )
-            : await client.query(
-                `
+        const update = await client.query(
+          `
               UPDATE materials
                  SET current_stock = current_stock - $2,
                      updated_at = now()
                WHERE id = $1 AND current_stock >= $2
                RETURNING id, name, current_stock, minimum_stock, unit
             `,
-                [materialId, quantity],
-              );
+          [materialId, quantity],
+        );
 
         if (!update.rows[0]) {
           await client.query("ROLLBACK");
@@ -1402,28 +1444,20 @@ app.post(
           });
         }
 
-        const { rows: movementRows } = await client.query(
-          `
-          INSERT INTO stock_movements
-            (material_id, user_id, type, quantity, notes)
-          VALUES ($1, $2, $3, $4, $5)
-          RETURNING id, material_id AS "materialId",
-                    user_id AS "userId", occurred_at AS "occurredAt",
-                    type, quantity, notes
-        `,
-          [
-            materialId,
-            req.user.id,
-            type,
-            quantity,
-            typeof notes === "string" && notes.trim() ? notes.trim() : null,
-          ],
+        const movementNotes =
+          typeof notes === "string" && notes.trim() ? notes.trim() : null;
+        const movements = await recordLotConsumption(
+          client,
+          materialId,
+          req.user.id,
+          quantity,
+          movementNotes,
         );
 
         await writeAudit(
           client,
           req.user.id,
-          `stock.${type}`,
+          "stock.exit",
           "material",
           materialId,
           { quantity },
@@ -1432,7 +1466,8 @@ app.post(
         await client.query("COMMIT");
 
         res.status(201).json({
-          movement: movementRows[0],
+          movement: movements[0],
+          movements,
           material: update.rows[0],
         });
       } catch (error) {
