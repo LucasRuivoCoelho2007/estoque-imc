@@ -12,7 +12,10 @@ import {
   WarningOutlined,
   LogoutOutlined,
 } from "@ant-design/icons";
-import { api } from "../../api";
+import {
+  api,
+  SIDEBAR_NOTIFICATIONS_CHANGED_EVENT,
+} from "../../api";
 import { colors } from "../../theme/colors";
 import "./Sidebar.css";
 
@@ -113,7 +116,6 @@ const roleMenuPermissions: Record<string, string[]> = {
     "requisicoes",
     "nova-requisicao",
     "minhas-requisicoes",
-    "historico",
   ],
 };
 
@@ -132,7 +134,7 @@ export function Sidebar({
   collapsed?: boolean;
   onLogout?: () => void;
 }) {
-  const [lowStockCount, setLowStockCount] = useState(0);
+  const [stockAlertCount, setStockAlertCount] = useState(0);
   const [pendingRequisitionCount, setPendingRequisitionCount] = useState(0);
   const canManageStock = ["admin", "stock_manager"].includes(role);
   const allowedPages = new Set(
@@ -142,14 +144,26 @@ export function Sidebar({
   useEffect(() => {
     let cancelled = false;
 
-    async function loadLowStockCount() {
+    async function loadStockAlertCount() {
+      if (!canManageStock) {
+        setStockAlertCount(0);
+        return;
+      }
+
       try {
-        const result = await api<{ materials: { id: string }[] }>(
+        const expirationResult = await api<{ upcomingCount: number }>(
+          "/materials/expiration-alerts",
+        );
+        const stockResult = await api<{ materials: { id: string }[] }>(
           "/materials/low-stock",
         );
-        if (!cancelled) setLowStockCount(result.materials.length);
+        if (!cancelled) {
+          setStockAlertCount(
+            stockResult.materials.length + expirationResult.upcomingCount,
+          );
+        }
       } catch {
-        if (!cancelled) setLowStockCount(0);
+        if (!cancelled) setStockAlertCount(0);
       }
     }
 
@@ -169,17 +183,55 @@ export function Sidebar({
       }
     }
 
-    void loadLowStockCount();
-    void loadPendingRequisitionCount();
+    function refreshNotificationCounts() {
+      void loadStockAlertCount();
+      void loadPendingRequisitionCount();
+    }
+
+    function handleNotificationsChanged(event: Event) {
+      const detail = (event as CustomEvent<{
+        pendingRequisitionDelta?: number;
+      }>).detail;
+      const pendingRequisitionDelta = detail?.pendingRequisitionDelta;
+      if (
+        typeof pendingRequisitionDelta === "number" &&
+        Number.isSafeInteger(pendingRequisitionDelta)
+      ) {
+        setPendingRequisitionCount((count) =>
+          Math.max(0, count + pendingRequisitionDelta),
+        );
+      }
+      refreshNotificationCounts();
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        refreshNotificationCounts();
+      }
+    }
+
+    refreshNotificationCounts();
 
     const intervalId = window.setInterval(() => {
-      void loadLowStockCount();
-      void loadPendingRequisitionCount();
+      refreshNotificationCounts();
     }, 30_000);
+
+    window.addEventListener(
+      SIDEBAR_NOTIFICATIONS_CHANGED_EVENT,
+      handleNotificationsChanged,
+    );
+    window.addEventListener("focus", refreshNotificationCounts);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
+      window.removeEventListener(
+        SIDEBAR_NOTIFICATIONS_CHANGED_EVENT,
+        handleNotificationsChanged,
+      );
+      window.removeEventListener("focus", refreshNotificationCounts);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [canManageStock]);
 
@@ -202,12 +254,14 @@ export function Sidebar({
       if (item.key === "estoque") {
         return {
           ...item,
-          label: (
-            <Badge count={lowStockCount} overflowCount={99} size="small">
+          label: canManageStock ? (
+            <Badge count={stockAlertCount} overflowCount={99} size="small">
               <span className="app-sidebar__notification-label">
                 {item.label}
               </span>
             </Badge>
+          ) : (
+            item.label
           ),
           children: children
             .filter(
@@ -216,11 +270,11 @@ export function Sidebar({
                 !["materiais", "entradas"].includes(child.key),
             )
             .map((child) =>
-              child.key === "alertas"
+              child.key === "alertas" && canManageStock
                 ? {
                     ...child,
                     label: (
-                      <Badge count={lowStockCount} overflowCount={99} size="small">
+                      <Badge count={stockAlertCount} overflowCount={99} size="small">
                         <span className="app-sidebar__notification-label">
                           Alertas
                         </span>

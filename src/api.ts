@@ -8,6 +8,9 @@ export class ApiError extends Error {
   }
 }
 
+export const SIDEBAR_NOTIFICATIONS_CHANGED_EVENT =
+  'estoque:sidebar-notifications-changed'
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response
   try {

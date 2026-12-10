@@ -86,6 +86,37 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
     }
   }
 
+  function confirmStatusChange(user: User) {
+    const activating = !user.active
+    const action = activating ? 'Ativar' : 'Desativar'
+
+    Modal.confirm({
+      centered: true,
+      title: `${action} conta`,
+      content: activating
+        ? `Deseja ativar a conta de ${user.name}? A pessoa poderá acessar o sistema novamente.`
+        : `Deseja desativar a conta de ${user.name}? A pessoa perderá o acesso ao sistema.`,
+      okText: action,
+      cancelText: 'Cancelar',
+      okButtonProps: { danger: !activating },
+      transitionName: 'ant-fade',
+      maskTransitionName: 'ant-fade',
+      onOk: async () => {
+        try {
+          await api(`/users/${user.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: activating }),
+          })
+          await loadUsers()
+          messageApi.success(`Conta ${activating ? 'ativada' : 'desativada'}.`)
+        } catch (requestError) {
+          messageApi.error(requestError instanceof Error ? requestError.message : 'Falha ao alterar status.')
+          throw requestError
+        }
+      },
+    })
+  }
+
   const editingSelf = selected?.id === currentUserId
   const columns = [
     { title: 'Nome', dataIndex: 'name', key: 'name' },
@@ -99,9 +130,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
         <Space>
           <Button onClick={() => openEdit(user)}>Editar</Button>
           {user.id !== currentUserId && (
-            <Button danger={!user.active} onClick={() => void api(`/users/${user.id}`, {
-              method: 'PATCH', body: JSON.stringify({ active: !user.active }),
-            }).then(loadUsers).catch((e: unknown) => messageApi.error(e instanceof Error ? e.message : 'Falha ao alterar status.'))}>
+            <Button danger={!user.active} onClick={() => confirmStatusChange(user)}>
               {user.active ? 'Desativar' : 'Ativar'}
             </Button>
           )}
@@ -118,7 +147,7 @@ export function UsersPage({ currentUserId }: { currentUserId: string }) {
         <Button type="primary" onClick={openCreate}>Novo usuário</Button>
       </Space>
       {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 16 }} />}
-      <Table rowKey="id" columns={columns} dataSource={users} loading={loading} scroll={{ x: 760 }} />
+      <Table rowKey="id" columns={columns} dataSource={users} loading={loading} scroll={{ x: 900 }} />
       <Modal
         title={isCreating ? 'Novo usuário' : 'Editar usuário'}
         open={isCreating || Boolean(selected)}

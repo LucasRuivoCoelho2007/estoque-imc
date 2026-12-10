@@ -15,6 +15,15 @@ type Material = {
   active: boolean;
 };
 
+function getTodayIso() {
+  const today = new Date();
+  return [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
 export default function MaterialEntriesPage() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [materialId, setMaterialId] = useState("");
@@ -76,34 +85,6 @@ export default function MaterialEntriesPage() {
     return `${material.name} (${presentation})`;
   }
 
-  function formatExpirationInput(value: string) {
-    const digits = value.replace(/\D/g, "").slice(0, 8);
-    if (digits.length <= 2) return digits;
-    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-  }
-
-  function parseExpirationDate(value: string) {
-    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-    if (!match) return null;
-
-    const [, dayText, monthText, yearText] = match;
-    const day = Number(dayText);
-    const month = Number(monthText);
-    const year = Number(yearText);
-    const date = new Date(Date.UTC(year, month - 1, day));
-
-    if (
-      date.getUTCFullYear() !== year ||
-      date.getUTCMonth() !== month - 1 ||
-      date.getUTCDate() !== day
-    ) {
-      return null;
-    }
-
-    return `${yearText}-${monthText}-${dayText}`;
-  }
-
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -126,7 +107,7 @@ export default function MaterialEntriesPage() {
       return;
     }
 
-    const parsedExpirationDate = parseExpirationDate(expirationDate);
+    const parsedExpirationDate = expirationDate || null;
 
     if (selectedMaterial.perishable && !expirationDate) {
       setError("Informe a data de validade deste material.");
@@ -134,19 +115,7 @@ export default function MaterialEntriesPage() {
     }
 
     if (selectedMaterial.perishable && expirationDate) {
-      if (!parsedExpirationDate) {
-        setError("Informe uma data válida no formato dd/mm/aaaa.");
-        return;
-      }
-
-      const today = new Date();
-      const todayIso = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, "0"),
-        String(today.getDate()).padStart(2, "0"),
-      ].join("-");
-
-      if (parsedExpirationDate < todayIso) {
+      if (expirationDate < getTodayIso()) {
         setError("A validade não pode ser uma data passada.");
         return;
       }
@@ -297,16 +266,10 @@ export default function MaterialEntriesPage() {
                     <label htmlFor="entry-expiration">Data de validade *</label>
                     <input
                       id="entry-expiration"
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="dd/mm/aaaa"
-                      maxLength={10}
+                      type="date"
+                      min={getTodayIso()}
                       value={expirationDate}
-                      onChange={(event) =>
-                        setExpirationDate(
-                          formatExpirationInput(event.target.value),
-                        )
-                      }
+                      onChange={(event) => setExpirationDate(event.target.value)}
                       required
                     />
                   </div>

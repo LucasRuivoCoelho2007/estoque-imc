@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   Input,
+  InputNumber,
   Modal,
   Space,
   Table,
@@ -10,13 +11,18 @@ import {
   Typography,
   message,
 } from "antd";
-import { ApiError, api } from "../../api";
+import {
+  ApiError,
+  api,
+  SIDEBAR_NOTIFICATIONS_CHANGED_EVENT,
+} from "../../api";
 
 type RequisitionItem = {
   materialId: string;
   name: string;
   unit: string;
   quantity: number;
+  approvedQuantity: number;
 };
 
 type Requisition = {
@@ -35,15 +41,18 @@ function RequisitionList({
   title,
   emptyText,
   showRequester,
-  isAdmin = false,
+  canReview = false,
 }: {
   endpoint: string;
   title: string;
   emptyText: string;
   showRequester: boolean;
-  isAdmin?: boolean;
+  canReview?: boolean;
 }) {
   const [requisitions, setRequisitions] = useState<Requisition[]>([]);
+  const [approvedQuantities, setApprovedQuantities] = useState<
+    Record<string, Record<string, number>>
+  >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [comments, setComments] = useState<Record<string, string>>({});
@@ -54,6 +63,17 @@ function RequisitionList({
     try {
       const result = await api<{ requisitions: Requisition[] }>(endpoint);
       setRequisitions(result.requisitions);
+      setApprovedQuantities((current) => {
+        const next = { ...current };
+        for (const request of result.requisitions) {
+          if (request.status === "pending" && !next[request.id]) {
+            next[request.id] = Object.fromEntries(
+              request.items.map((item) => [item.materialId, item.quantity]),
+            );
+          }
+        }
+        return next;
+      });
       setError("");
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 401)
@@ -73,13 +93,20 @@ function RequisitionList({
     decision: "approved" | "rejected",
   ) => {
     const approving = decision === "approved";
+    const itemsToApprove = approving
+      ? request.items.map((item) => ({
+          materialId: item.materialId,
+          quantity:
+            approvedQuantities[request.id]?.[item.materialId] ?? item.quantity,
+        }))
+      : undefined;
     Modal.confirm({
       centered: true,
-      title: approving ? "Confirmar aprovação" : "Confirmar negação",
+      title: approving ? "Confirmar aprovação dos itens" : "Confirmar negação",
       content: approving
-        ? `Deseja aprovar a requisição ${request.id}? O estoque dos materiais será atualizado.`
+        ? `Deseja aprovar as quantidades informadas para a requisição ${request.id}? Itens com quantidade zero não serão aprovados.`
         : `Deseja negar a requisição ${request.id}?`,
-      okText: approving ? "Aprovar" : "Negar",
+      okText: approving ? "Aprovar quantidades" : "Negar",
       cancelText: "Cancelar",
       okButtonProps: { danger: !approving },
       transitionName: "ant-fade",
@@ -88,16 +115,29 @@ function RequisitionList({
         setReviewingId(request.id);
         setError("");
         try {
-          await api(`/requisitions/${request.id}/review`, {
-            method: "POST",
-            body: JSON.stringify({
-              status: decision,
-              comment: comments[request.id] ?? "",
+          const result = await api<{ status: string }>(
+            `/requisitions/${request.id}/review`,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                status: decision,
+                comment: comments[request.id] ?? "",
+                ...(itemsToApprove ? { approvedItems: itemsToApprove } : {}),
+              }),
+            },
+          );
+          window.dispatchEvent(
+            new CustomEvent(SIDEBAR_NOTIFICATIONS_CHANGED_EVENT, {
+              detail: { pendingRequisitionDelta: -1 },
             }),
-          });
+          );
           await loadRequisitions();
           messageApi.success(
-            approving ? "Requisição aprovada." : "Requisição negada.",
+            result.status === "partially_approved"
+              ? "Requisição parcialmente aprovada."
+              : approving
+                ? "Requisição aprovada."
+                : "Requisição negada.",
           );
         } catch (requestError) {
           setError(
@@ -158,6 +198,7 @@ function RequisitionList({
         const statusLabels: Record<string, string> = {
           pending: "Pendente de análise",
           approved: "Aprovada",
+          partially_approved: "Parcialmente aprovada",
           rejected: "Negada",
           fulfilled: "Atendida",
           cancelled: "Cancelada",
@@ -165,6 +206,7 @@ function RequisitionList({
         const statusColors: Record<string, string> = {
           pending: "gold",
           approved: "green",
+          partially_approved: "gold",
           rejected: "red",
         };
         return (
@@ -232,6 +274,50 @@ function RequisitionList({
                     render: (quantity: number, item: RequisitionItem) =>
                       `${quantity} ${item.unit}`,
                   },
+                  ...(canReview && request.status === "pending"
+                    ? [
+                        {
+                          title: "Quantidade a aprovar",
+                          key: "approvedQuantity",
+                          render: (_: unknown, item: RequisitionItem) => (
+                            <InputNumber
+                              aria-label={`Quantidade a aprovar de ${item.name}`}
+                              min={0}
+                              max={item.quantity}
+                              precision={0}
+                              value={
+                                approvedQuantities[request.id]?.[item.materialId] ??
+                                item.quantity
+                              }
+                              onChange={(value) =>
+                                setApprovedQuantities((current) => ({
+                                  ...current,
+                                  [request.id]: {
+                                    ...(current[request.id] ?? {}),
+                                    [item.materialId]: Math.min(
+                                      item.quantity,
+                                      Math.max(0, Math.trunc(value ?? 0)),
+                                    ),
+                                  },
+                                }))
+                              }
+                            />
+                          ),
+                        },
+                      ]
+                    : request.status !== "pending"
+                      ? [
+                          {
+                            title: "Quantidade aprovada",
+                            dataIndex: "approvedQuantity",
+                            key: "approvedQuantity",
+                            render: (quantity: number, item: RequisitionItem) =>
+                              quantity > 0
+                                ? `${quantity} ${item.unit}`
+                                : "Não aprovada",
+                          },
+                        ]
+                      : []),
                 ]}
                 scroll={{ x: 400 }}
               />
@@ -240,10 +326,10 @@ function RequisitionList({
                   type="secondary"
                   style={{ marginTop: 12 }}
                 >
-                  Comentário do administrador: {request.notes}
+                  Comentário do responsável: {request.notes}
                 </Typography.Paragraph>
               )}
-              {isAdmin && request.status === "pending" && (
+              {canReview && request.status === "pending" && (
                 <div style={{ marginTop: 16 }}>
                   <Typography.Text strong>Comentário</Typography.Text>
                   <Input.TextArea
@@ -269,7 +355,7 @@ function RequisitionList({
                       }
                       onClick={() => reviewRequisition(request, "approved")}
                     >
-                      Aprovar
+                      Aprovar quantidades
                     </Button>
                     <Button
                       danger
@@ -304,9 +390,9 @@ export function MyRequisitionsPage() {
 }
 
 export function IncomingRequisitionsPage({
-  isAdmin = false,
+  canReview = false,
 }: {
-  isAdmin?: boolean;
+  canReview?: boolean;
 }) {
   return (
     <RequisitionList
@@ -314,7 +400,7 @@ export function IncomingRequisitionsPage({
       title="Requisições recebidas"
       emptyText="Ainda não há requisições recebidas."
       showRequester
-      isAdmin={isAdmin}
+      canReview={canReview}
     />
   );
 }

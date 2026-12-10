@@ -64,11 +64,52 @@ export function DepartmentsPage() {
     }
   }
 
+  function changeStatus(department: Department) {
+    const active = !department.active
+    Modal.confirm({
+      centered: true,
+      title: active ? 'Ativar setor' : 'Desativar setor',
+      content: active
+        ? `Deseja ativar o setor ${department.name}?`
+        : `Deseja desativar o setor ${department.name}? Usuários vinculados podem precisar de um setor ativo para criar novas requisições.`,
+      okText: active ? 'Ativar' : 'Desativar',
+      cancelText: 'Cancelar',
+      okButtonProps: { danger: !active },
+      onOk: async () => {
+        try {
+          await api(`/departments/${department.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active }),
+          })
+          await loadDepartments()
+          messageApi.success(active ? 'Setor ativado.' : 'Setor desativado.')
+        } catch (requestError) {
+          messageApi.error(requestError instanceof Error ? requestError.message : 'Não foi possível alterar o status do setor.')
+          throw requestError
+        }
+      },
+    })
+  }
+
   const columns = [
     { title: 'Setor', dataIndex: 'name', key: 'name' },
     { title: 'Descrição', dataIndex: 'description', key: 'description', render: (value: string | null) => value || '—' },
     { title: 'Status', dataIndex: 'active', key: 'active', render: (active: boolean) => active ? 'Ativo' : 'Inativo' },
-    { title: 'Ações', key: 'actions', render: (_: unknown, department: Department) => <Button onClick={() => openEdit(department)}>Editar</Button> },
+    {
+      title: 'Ações',
+      key: 'actions',
+      render: (_: unknown, department: Department) => (
+        <Space>
+          <Button onClick={() => openEdit(department)}>Editar</Button>
+          <Button
+            danger={department.active}
+            onClick={() => changeStatus(department)}
+          >
+            {department.active ? 'Desativar' : 'Ativar'}
+          </Button>
+        </Space>
+      ),
+    },
   ]
 
   return (

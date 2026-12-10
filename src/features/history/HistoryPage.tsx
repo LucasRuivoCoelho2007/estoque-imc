@@ -17,12 +17,13 @@ import { api } from "../../api";
 import "./HistoryPage.css";
 
 type FilterMode = "day" | "week" | "month" | "year" | "months";
-type MovementType = "entry" | "exit" | "adjustment";
+type MovementType = "entry" | "exit" | "adjustment" | "expired";
 
 type Movement = {
   id: string;
   materialName: string;
   userName: string;
+  lotNumber: string | null;
   type: MovementType;
   quantity: number;
   notes: string | null;
@@ -68,12 +69,14 @@ const movementLabels: Record<MovementType, string> = {
   entry: "Entrada",
   exit: "Saída",
   adjustment: "Ajuste",
+  expired: "Saída por vencimento",
 };
 
 const movementColors: Record<MovementType, string> = {
   entry: "green",
   exit: "blue",
   adjustment: "gold",
+  expired: "red",
 };
 
 function localDateString(date: Date) {
@@ -375,11 +378,12 @@ async function createHistoryPdf(
     const headerTop = top + 7;
     const headers = [
       { label: "Data e hora", x: margin, width: 30 },
-      { label: "Material", x: margin + 30, width: 48 },
-      { label: "Tipo", x: margin + 78, width: 19 },
-      { label: "Quantidade", x: margin + 97, width: 22 },
-      { label: "Responsável", x: margin + 119, width: 38 },
-      { label: "Observação", x: margin + 157, width: contentWidth - 157 },
+      { label: "Material", x: margin + 30, width: 41 },
+      { label: "Tipo", x: margin + 71, width: 18 },
+      { label: "Quantidade", x: margin + 89, width: 22 },
+      { label: "Lote", x: margin + 111, width: 26 },
+      { label: "Responsável", x: margin + 137, width: 35 },
+      { label: "Observação", x: margin + 172, width: contentWidth - 172 },
     ];
     pdf.setFillColor(242, 245, 249);
     pdf.rect(margin, headerTop, contentWidth, 7, "F");
@@ -403,6 +407,7 @@ async function createHistoryPdf(
       movement.materialName,
       movementLabels[movement.type],
       formatQuantity(movement.quantity),
+      movement.lotNumber ?? "Sem rastreio",
       movement.userName,
       movement.notes || "—",
     ];
@@ -418,12 +423,11 @@ async function createHistoryPdf(
       ({ y, headers } = drawTableHeader(margin));
     }
 
-    cellLines.slice(0, 5).forEach((lines, index) => {
+    cellLines.forEach((lines, index) => {
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(7);
       pdf.text(lines, headers[index].x + 1, y + 3);
     });
-    pdf.text(cellLines[5], headers[5].x + 1, y + 3);
     pdf.setDrawColor(232, 236, 241);
     pdf.line(margin, y + rowHeight, pageWidth - margin, y + rowHeight);
     y += rowHeight;
@@ -464,6 +468,12 @@ const columns: ColumnsType<Movement> = [
       }).format(new Date(value)),
   },
   { title: "Material", dataIndex: "materialName", key: "materialName" },
+  {
+    title: "Lote",
+    dataIndex: "lotNumber",
+    key: "lotNumber",
+    render: (value: string | null) => value || "Sem rastreio",
+  },
   {
     title: "Movimentação",
     dataIndex: "type",
@@ -929,7 +939,7 @@ export function HistoryPage() {
           dataSource={data?.movements ?? []}
           loading={loading}
           size="small"
-          scroll={{ x: 760 }}
+          scroll={{ x: 900 }}
           locale={{
             emptyText: <Empty description="Nenhuma movimentação encontrada" />,
           }}

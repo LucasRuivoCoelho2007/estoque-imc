@@ -255,7 +255,7 @@ export function NewRequisitionPage() {
                         }}
                       >
                         {material
-                          ? `Disponível agora: ${material.currentStock} ${material.unit}`
+                          ? `Disponível agora: ${material.currentStock}`
                           : "Selecione um produto"}
                       </div>
                       <Button

@@ -37,7 +37,7 @@ type LowStockMaterial = {
 type RecentMovement = {
   id: string;
   materialName: string;
-  type: "entry" | "exit" | "adjustment";
+  type: "entry" | "exit" | "adjustment" | "expired";
   quantity: number;
   occurredAt: string;
   userName: string;
@@ -55,12 +55,14 @@ const movementLabels: Record<RecentMovement["type"], string> = {
   entry: "Entrada",
   exit: "Saída",
   adjustment: "Ajuste",
+  expired: "Saída por vencimento",
 };
 
 const movementColors: Record<RecentMovement["type"], string> = {
   entry: "green",
   exit: "blue",
   adjustment: "gold",
+  expired: "red",
 };
 
 const lowStockColumns: ColumnsType<LowStockMaterial> = [
@@ -288,20 +290,22 @@ export function DashboardPage({
             />
           </Card>
         </Col>
-        <Col xs={24} xl={12}>
-          <Card className="dashboard-page__panel" title="Movimentações recentes">
-            <Table
-              rowKey="id"
-              columns={movementColumns}
-              dataSource={data?.recentMovements ?? []}
-              loading={loading}
-              pagination={false}
-              size="small"
-              scroll={{ x: 560 }}
-              locale={{ emptyText: <Empty description="Nenhuma movimentação registrada" /> }}
-            />
-          </Card>
-        </Col>
+        {role !== "requester" && (
+          <Col xs={24} xl={12}>
+            <Card className="dashboard-page__panel" title="Movimentações recentes">
+              <Table
+                rowKey="id"
+                columns={movementColumns}
+                dataSource={data?.recentMovements ?? []}
+                loading={loading}
+                pagination={false}
+                size="small"
+                scroll={{ x: 560 }}
+                locale={{ emptyText: <Empty description="Nenhuma movimentação registrada" /> }}
+              />
+            </Card>
+          </Col>
+        )}
       </Row>
     </main>
   );

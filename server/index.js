@@ -115,6 +115,100 @@ async function recordLotConsumption(client, materialId, userId, quantity, notes)
   return movements;
 }
 
+async function processExpiredLots() {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    const { rows: candidates } = await client.query(`
+      SELECT material_id::text AS "materialId"
+        FROM material_lots
+       WHERE expiration_date < (now() AT TIME ZONE 'America/Sao_Paulo')::date
+         AND current_quantity > 0
+       GROUP BY material_id
+       ORDER BY material_id
+    `);
+    for (const candidate of candidates) {
+      await client.query(
+        "SELECT id FROM materials WHERE id = $1 FOR UPDATE",
+        [candidate.materialId],
+      );
+    }
+
+    const candidateIds = candidates.map((candidate) => candidate.materialId);
+    const lots = candidateIds.length
+      ? (
+          await client.query(
+            `SELECT id::text AS id,
+                    material_id::text AS "materialId",
+                    lot_number AS "lotNumber",
+                    expiration_date::text AS "expirationDate",
+                    current_quantity AS "currentQuantity"
+               FROM material_lots
+              WHERE material_id = ANY($1::bigint[])
+                AND expiration_date < (now() AT TIME ZONE 'America/Sao_Paulo')::date
+                AND current_quantity > 0
+              ORDER BY material_id, expiration_date, id
+              FOR UPDATE SKIP LOCKED`,
+            [candidateIds],
+          )
+        ).rows
+      : [];
+
+    let processedLots = 0;
+    for (const lot of lots) {
+      const quantity = Number(lot.currentQuantity);
+      await client.query(
+        "UPDATE material_lots SET current_quantity = 0 WHERE id = $1",
+        [lot.id],
+      );
+
+      if (quantity > 0) {
+        await client.query(
+          `UPDATE materials
+              SET current_stock = GREATEST(current_stock - $2, 0),
+                  updated_at = now()
+            WHERE id = $1`,
+          [lot.materialId, quantity],
+        );
+        await client.query(
+          `INSERT INTO stock_movements
+             (material_id, user_id, type, quantity, notes, lot_id)
+           VALUES ($1, NULL, 'expired', $2, $3, $4)`,
+          [
+            lot.materialId,
+            quantity,
+            `Baixa automática por vencimento do lote ${lot.lotNumber}.`,
+            lot.id,
+          ],
+        );
+        await writeAudit(
+          client,
+          null,
+          "stock.expired",
+          "material",
+          lot.materialId,
+          {
+            lotId: lot.id,
+            lotNumber: lot.lotNumber,
+            expirationDate: lot.expirationDate,
+            quantity,
+          },
+        );
+      }
+      processedLots += 1;
+    }
+
+    await client.query("COMMIT");
+    return processedLots;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 function safeUser(row) {
   return {
     id: row.id,
@@ -500,7 +594,47 @@ app.get("/api/materials/low-stock", requireAuth, async (_req, res, next) => {
   }
 });
 
-function requisitionListSql(whereClause = "") {
+app.get(
+  "/api/materials/expiration-alerts",
+  requireAuth,
+  requireStockManager,
+  async (_req, res, next) => {
+    try {
+      await processExpiredLots();
+      const { rows } = await pool.query(`
+        SELECT ml.id::text AS id,
+               m.name AS "materialName",
+               CASE WHEN m.unit_type = 'size' THEN m.size ELSE m.unit END AS unit,
+               ml.lot_number AS "lotNumber",
+               ml.expiration_date::text AS "expirationDate",
+               ml.current_quantity AS "currentQuantity",
+               COALESCE(expired.quantity, 0) AS "expiredQuantity",
+               (ml.expiration_date - ((now() AT TIME ZONE 'America/Sao_Paulo')::date))::int
+                 AS "daysUntilExpiration"
+          FROM material_lots ml
+          JOIN materials m ON m.id = ml.material_id
+          LEFT JOIN LATERAL (
+            SELECT sum(sm.quantity)::int AS quantity
+              FROM stock_movements sm
+             WHERE sm.lot_id = ml.id AND sm.type = 'expired'
+          ) expired ON true
+         WHERE ml.expiration_date IS NOT NULL
+           AND ml.expiration_date <= ((now() AT TIME ZONE 'America/Sao_Paulo')::date + 7)
+           AND (ml.current_quantity > 0 OR expired.quantity > 0)
+         ORDER BY ml.expiration_date, m.name, ml.id
+      `);
+      const upcomingCount = rows.filter(
+        (lot) => lot.daysUntilExpiration >= 0 && lot.currentQuantity > 0,
+      ).length;
+      res.json({ lots: rows, upcomingCount });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+function requisitionListSql(whereClause = "", newestFirst = false) {
+  const direction = newestFirst ? "DESC" : "ASC";
   return `
     SELECT r.id::text AS id,
            r.status,
@@ -513,7 +647,8 @@ function requisitionListSql(whereClause = "") {
                'materialId', m.id::text,
                'name', m.name,
                'unit', CASE WHEN m.unit_type = 'size' THEN m.size ELSE m.unit END,
-               'quantity', ri.quantity
+               'quantity', ri.quantity,
+               'approvedQuantity', ri.approved_quantity
              ) ORDER BY m.name) FILTER (WHERE ri.id IS NOT NULL),
              '[]'::json
            ) AS items
@@ -524,7 +659,7 @@ function requisitionListSql(whereClause = "") {
       LEFT JOIN materials m ON m.id = ri.material_id
       ${whereClause}
      GROUP BY r.id, requester.name, d.name
-     ORDER BY r.created_at ASC, r.id ASC
+     ORDER BY r.created_at ${direction}, r.id ${direction}
   `;
 }
 
@@ -535,7 +670,7 @@ app.get(
   async (req, res, next) => {
     try {
       const { rows } = await pool.query(
-        requisitionListSql("WHERE r.requester_id = $1"),
+        requisitionListSql("WHERE r.requester_id = $1", true),
         [req.user.id],
       );
       res.json({ requisitions: rows });
@@ -567,7 +702,7 @@ app.get(
   requireStockManager,
   async (_req, res, next) => {
     try {
-      const { rows } = await pool.query(requisitionListSql());
+      const { rows } = await pool.query(requisitionListSql("", true));
       res.json({ requisitions: rows });
     } catch (error) {
       next(error);
@@ -578,10 +713,10 @@ app.get(
 app.post(
   "/api/requisitions/:id/review",
   requireAuth,
-  requireAdmin,
+  requireStockManager,
   async (req, res, next) => {
     const requisitionId = Number(req.params.id);
-    const { status, comment } = req.body ?? {};
+    const { status, comment, approvedItems } = req.body ?? {};
 
     if (!Number.isSafeInteger(requisitionId) || requisitionId <= 0) {
       return res.status(400).json({ message: "ID da requisição inválido." });
@@ -595,9 +730,35 @@ app.post(
       return res.status(400).json({ message: "Comentário inválido." });
     }
 
+    const requestedApprovals = new Map();
+    if (status === "approved" && approvedItems !== undefined) {
+      if (!Array.isArray(approvedItems)) {
+        return res.status(400).json({ message: "Informe as quantidades aprovadas por item." });
+      }
+
+      for (const item of approvedItems) {
+        const materialId =
+          typeof item?.materialId === "string" && /^[1-9]\d*$/.test(item.materialId)
+            ? item.materialId
+            : Number.isSafeInteger(item?.materialId) && item.materialId > 0
+              ? String(item.materialId)
+              : null;
+        if (
+          !materialId ||
+          !Number.isSafeInteger(item?.quantity) ||
+          item.quantity < 0 ||
+          requestedApprovals.has(materialId)
+        ) {
+          return res.status(400).json({ message: "As quantidades aprovadas são inválidas." });
+        }
+        requestedApprovals.set(materialId, item.quantity);
+      }
+    }
+
     const normalizedComment = typeof comment === "string" ? comment.trim() : "";
 
     try {
+      if (status === "approved") await processExpiredLots();
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
@@ -620,9 +781,12 @@ app.post(
           });
         }
 
+        let finalStatus = status;
+        const approvedItemDetails = [];
+
         if (status === "approved") {
           const { rows: items } = await client.query(
-            `SELECT m.id, m.name, m.active,
+            `SELECT m.id::text AS "materialId", m.name, m.active,
                     m.current_stock AS "currentStock",
                     ri.quantity
                FROM requisition_items ri
@@ -632,7 +796,57 @@ app.post(
               FOR UPDATE OF m`,
             [requisitionId],
           );
-          const unavailableItems = items.filter((item) => !item.active);
+
+          if (items.length === 0) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({
+              message: "Esta requisição não possui itens para aprovar.",
+            });
+          }
+
+          const itemIds = new Set(items.map((item) => item.materialId));
+          const hasUnknownItem = [...requestedApprovals.keys()].some(
+            (materialId) => !itemIds.has(materialId),
+          );
+          const hasMissingItem =
+            approvedItems !== undefined &&
+            items.some((item) => !requestedApprovals.has(item.materialId));
+          if (hasUnknownItem || hasMissingItem) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({
+              message: "A lista de itens aprovados não corresponde à requisição.",
+            });
+          }
+
+          const reviewedItems = items.map((item) => ({
+            ...item,
+            approvedQuantity:
+              approvedItems === undefined
+                ? Number(item.quantity)
+                : requestedApprovals.get(item.materialId),
+          }));
+          const quantitiesAboveRequest = reviewedItems.filter(
+            (item) => item.approvedQuantity > Number(item.quantity),
+          );
+          if (quantitiesAboveRequest.length > 0) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({
+              message: `A quantidade aprovada não pode superar a solicitada para: ${quantitiesAboveRequest
+                .map((item) => item.name)
+                .join(", ")}.`,
+            });
+          }
+
+          if (!reviewedItems.some((item) => item.approvedQuantity > 0)) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({
+              message: "Aprove ao menos uma quantidade ou negue a requisição.",
+            });
+          }
+
+          const unavailableItems = reviewedItems.filter(
+            (item) => item.approvedQuantity > 0 && !item.active,
+          );
           if (unavailableItems.length > 0) {
             await client.query("ROLLBACK");
             return res.status(409).json({
@@ -642,34 +856,62 @@ app.post(
             });
           }
 
-          const insufficientItems = items.filter(
-            (item) => item.quantity > item.currentStock,
+          const insufficientItems = reviewedItems.filter(
+            (item) => item.approvedQuantity > Number(item.currentStock),
           );
           if (insufficientItems.length > 0) {
             await client.query("ROLLBACK");
             return res.status(409).json({
-              message: `Estoque insuficiente para aprovar: ${insufficientItems
-                .map((item) => item.name)
+              message: `Estoque insuficiente para aprovar as quantidades informadas: ${insufficientItems
+                .map((item) => `${item.name} (disponível: ${item.currentStock})`)
                 .join(", ")}. Atualize o estoque e tente novamente.`,
             });
           }
 
-          for (const item of items) {
+          for (const item of reviewedItems) {
+            await client.query(
+              `UPDATE requisition_items
+                  SET approved_quantity = $3
+                WHERE requisition_id = $1 AND material_id = $2`,
+              [requisitionId, item.materialId, item.approvedQuantity],
+            );
+            approvedItemDetails.push({
+              materialId: item.materialId,
+              name: item.name,
+              requestedQuantity: Number(item.quantity),
+              approvedQuantity: item.approvedQuantity,
+            });
+
+            if (item.approvedQuantity === 0) continue;
+
             await client.query(
               `UPDATE materials
                   SET current_stock = current_stock - $2,
                       updated_at = now()
                 WHERE id = $1`,
-              [item.id, item.quantity],
+              [item.materialId, item.approvedQuantity],
             );
             await recordLotConsumption(
               client,
-              item.id,
+              item.materialId,
               req.user.id,
-              item.quantity,
+              item.approvedQuantity,
               `Requisição #${requisitionId} aprovada${normalizedComment ? `: ${normalizedComment}` : ""}`,
             );
           }
+
+          finalStatus = reviewedItems.every(
+            (item) => item.approvedQuantity === Number(item.quantity),
+          )
+            ? "approved"
+            : "partially_approved";
+        } else {
+          await client.query(
+            `UPDATE requisition_items
+                SET approved_quantity = 0
+              WHERE requisition_id = $1`,
+            [requisitionId],
+          );
         }
 
         await client.query(
@@ -682,7 +924,7 @@ app.post(
             WHERE id = $1`,
           [
             requisitionId,
-            status,
+            finalStatus,
             normalizedComment || null,
             req.user.id,
           ],
@@ -690,13 +932,16 @@ app.post(
         await writeAudit(
           client,
           req.user.id,
-          `requisitions.${status}`,
+          `requisitions.${finalStatus}`,
           "requisition",
           requisitionId,
-          { comment: normalizedComment || null },
+          {
+            comment: normalizedComment || null,
+            approvedItems: approvedItemDetails,
+          },
         );
         await client.query("COMMIT");
-        res.json({ id: String(requisitionId), status });
+        res.json({ id: String(requisitionId), status: finalStatus });
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -731,6 +976,7 @@ app.get(
 
 app.get("/api/dashboard", requireAuth, async (req, res, next) => {
   try {
+    await processExpiredLots();
     const { rows } = await pool.query(
       `
         SELECT
@@ -782,10 +1028,11 @@ app.get("/api/dashboard", requireAuth, async (req, res, next) => {
               ))
                 FROM (
                   SELECT sm.id, m.name AS material_name, sm.type, sm.quantity,
-                         sm.occurred_at, u.name AS user_name
+                         sm.occurred_at, COALESCE(u.name, 'Sistema') AS user_name
                     FROM stock_movements sm
                     JOIN materials m ON m.id = sm.material_id
-                    JOIN users u ON u.id = sm.user_id
+                    LEFT JOIN users u ON u.id = sm.user_id
+                   WHERE $1 <> 'requester'
                    ORDER BY sm.occurred_at DESC, sm.id DESC
                    LIMIT 6
                 ) AS recent
@@ -802,7 +1049,7 @@ app.get("/api/dashboard", requireAuth, async (req, res, next) => {
   }
 });
 
-app.get("/api/movements", requireAuth, async (req, res, next) => {
+app.get("/api/movements", requireAuth, requireStockManager, async (req, res, next) => {
   const { from, to, bucket, timeZone } = req.query;
   const page = Number(req.query.page ?? 1);
   const pageSize = Number(req.query.pageSize ?? 50);
@@ -825,10 +1072,6 @@ app.get("/api/movements", requireAuth, async (req, res, next) => {
 
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
     return res.status(400).json({ message: "Tamanho de página inválido para o histórico." });
-  }
-
-  if (!["admin", "stock_manager", "requester"].includes(req.user.role)) {
-    return res.status(403).json({ message: "Você não tem permissão para acessar o histórico." });
   }
 
   try {
@@ -856,9 +1099,9 @@ app.get("/api/movements", requireAuth, async (req, res, next) => {
         `
           SELECT count(*)::int AS "totalCount",
                  count(*) FILTER (WHERE sm.type = 'entry')::int AS "entryCount",
-                 count(*) FILTER (WHERE sm.type = 'exit')::int AS "exitCount",
+                 count(*) FILTER (WHERE sm.type IN ('exit', 'expired'))::int AS "exitCount",
                  COALESCE(sum(sm.quantity) FILTER (WHERE sm.type = 'entry'), 0)::float8 AS "entryQuantity",
-                 COALESCE(sum(sm.quantity) FILTER (WHERE sm.type = 'exit'), 0)::float8 AS "exitQuantity"
+                 COALESCE(sum(sm.quantity) FILTER (WHERE sm.type IN ('exit', 'expired')), 0)::float8 AS "exitQuantity"
             FROM stock_movements sm
            WHERE ${where}
         `,
@@ -866,12 +1109,15 @@ app.get("/api/movements", requireAuth, async (req, res, next) => {
       ),
       pool.query(
         `
-          SELECT sm.id::text, m.name AS "materialName", u.name AS "userName",
+          SELECT sm.id::text, m.name AS "materialName",
+                 COALESCE(u.name, 'Sistema') AS "userName",
+                 ml.lot_number AS "lotNumber",
                  sm.type, sm.quantity, sm.notes,
                  sm.occurred_at AS "occurredAt"
             FROM stock_movements sm
             JOIN materials m ON m.id = sm.material_id
-            JOIN users u ON u.id = sm.user_id
+            LEFT JOIN users u ON u.id = sm.user_id
+            LEFT JOIN material_lots ml ON ml.id = sm.lot_id
            WHERE ${where}
            ORDER BY sm.occurred_at DESC, sm.id DESC
            LIMIT $3 OFFSET $4
@@ -899,7 +1145,7 @@ app.get("/api/movements", requireAuth, async (req, res, next) => {
             JOIN materials m ON m.id = sm.material_id
            WHERE sm.occurred_at >= $1::timestamptz
              AND sm.occurred_at < $2::timestamptz
-             AND sm.type = 'exit'
+             AND sm.type IN ('exit', 'expired')
            GROUP BY m.id, m.name
            ORDER BY quantity DESC, m.name, m.id
            LIMIT 10
@@ -1407,6 +1653,7 @@ app.post(
     }
 
     try {
+      if (type === "exit") await processExpiredLots();
       const client = await pool.connect();
 
       try {
@@ -1483,7 +1730,11 @@ app.post(
 );
 
 // Consulta o histórico de movimentações de um material.
-app.get("/api/materials/:id/movements", requireAuth, async (req, res, next) => {
+app.get(
+  "/api/materials/:id/movements",
+  requireAuth,
+  requireStockManager,
+  async (req, res, next) => {
   const materialId = Number(req.params.id);
 
   if (!Number.isSafeInteger(materialId) || materialId <= 0) {
@@ -1495,12 +1746,14 @@ app.get("/api/materials/:id/movements", requireAuth, async (req, res, next) => {
       `
         SELECT sm.id, sm.material_id AS "materialId",
                m.name AS "materialName",
-               u.name AS "userName",
+               COALESCE(u.name, 'Sistema') AS "userName",
+               ml.lot_number AS "lotNumber",
                sm.type, sm.quantity, sm.notes,
                sm.occurred_at AS "occurredAt"
           FROM stock_movements sm
           JOIN materials m ON m.id = sm.material_id
-          JOIN users u ON u.id = sm.user_id
+          LEFT JOIN users u ON u.id = sm.user_id
+          LEFT JOIN material_lots ml ON ml.id = sm.lot_id
          WHERE sm.material_id = $1
          ORDER BY sm.occurred_at DESC, sm.id DESC
       `,
@@ -1511,7 +1764,8 @@ app.get("/api/materials/:id/movements", requireAuth, async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+  },
+);
 
 app.get("/api/departments", requireAuth, requireAdmin, async (_req, res, next) => {
   try {
@@ -1607,7 +1861,14 @@ app.patch(
     ) {
       return res.status(400).json({ message: "A descrição deve ter até 255 caracteres." });
     }
-    if (body.name === undefined && body.description === undefined) {
+    if (body.active !== undefined && typeof body.active !== "boolean") {
+      return res.status(400).json({ message: "Status do setor inválido." });
+    }
+    if (
+      body.name === undefined &&
+      body.description === undefined &&
+      body.active === undefined
+    ) {
       return res.status(400).json({ message: "Informe os campos para atualizar." });
     }
 
@@ -1618,7 +1879,8 @@ app.patch(
         const { rows } = await client.query(
           `UPDATE departments
               SET name = COALESCE($2, name),
-                  description = CASE WHEN $3 THEN $4 ELSE description END
+                  description = CASE WHEN $3 THEN $4 ELSE description END,
+                  active = COALESCE($5, active)
             WHERE id = $1
             RETURNING id::text, name, description, active,
                       created_at AS "createdAt"`,
@@ -1629,6 +1891,7 @@ app.patch(
             typeof body.description === "string"
               ? body.description.trim() || null
               : null,
+            body.active ?? null,
           ],
         );
         if (!rows[0]) {
@@ -1660,7 +1923,10 @@ app.patch(
 app.get("/api/users", requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT ${publicUserSelect} FROM users ORDER BY name, id`,
+      `SELECT ${publicUserSelect}
+         FROM users
+        WHERE removed_at IS NULL
+        ORDER BY name, id`,
     );
     res.json({ users: rows.map(safeUser) });
   } catch (error) {
@@ -1801,7 +2067,10 @@ app.patch(
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock(947231)");
         const current = await client.query(
-          `SELECT ${publicUserSelect} FROM users WHERE id = $1 FOR UPDATE`,
+          `SELECT ${publicUserSelect}
+             FROM users
+            WHERE id = $1 AND removed_at IS NULL
+            FOR UPDATE`,
           [targetId],
         );
         if (!current.rows[0]) {
@@ -1929,7 +2198,26 @@ const server = app.listen(port, "127.0.0.1", () => {
   console.log(`API disponível em http://127.0.0.1:${port}`);
 });
 
+async function runExpirationProcessing() {
+  try {
+    const processedLots = await processExpiredLots();
+    if (processedLots > 0) {
+      console.info(`Baixa automática de validade: ${processedLots} lote(s) processado(s).`);
+    }
+  } catch (error) {
+    console.error("Falha ao processar lotes vencidos:", error.message);
+  }
+}
+
+const expirationProcessingInterval = setInterval(
+  () => void runExpirationProcessing(),
+  15 * 60 * 1000,
+);
+expirationProcessingInterval.unref();
+void runExpirationProcessing();
+
 async function shutdown() {
+  clearInterval(expirationProcessingInterval);
   server.close(async () => {
     await pool.end();
     process.exit(0);

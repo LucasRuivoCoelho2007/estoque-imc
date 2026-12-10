@@ -62,7 +62,6 @@ const rolePagePermissions: Record<string, string[]> = {
     "requisicoes",
     "nova-requisicao",
     "minhas-requisicoes",
-    "historico",
   ],
 };
 
@@ -221,14 +220,14 @@ export function AppLayout({
             user.role === "requester" ? (
             <MyRequisitionsPage />
           ) : selectedPage === "pendentes" && canManageStock ? (
-            <IncomingRequisitionsPage isAdmin={user.role === "admin"} />
+            <IncomingRequisitionsPage canReview={canManageStock} />
           ) : selectedPage === "materiais" && canManageStock ? (
             <MaterialsPage />
           ) : selectedPage === "pagestoque" ? (
             <StockPage />
           ) : selectedPage === "entradas" && canManageStock ? (
             <EntriesPage />
-          ) : selectedPage === "historico" ? (
+          ) : selectedPage === "historico" && canManageStock ? (
             <HistoryPage />
           ) : selectedPage === "alertas" ? (
             <LowStockPage role={user.role} />

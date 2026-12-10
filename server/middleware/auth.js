@@ -17,7 +17,7 @@ const jwtOptions = { issuer: 'estoque-imc', audience: 'estoque-imc-web' }
 export const rolePermissions = {
   admin: ['dashboard', 'estoque', 'produtos', 'entradas', 'alertas', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'pendentes', 'entregas', 'historico', 'relatorios', 'administracao', 'usuarios', 'setores'],
   stock_manager: ['dashboard', 'estoque', 'produtos', 'entradas', 'alertas', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'pendentes', 'entregas', 'historico', 'relatorios'],
-  requester: ['dashboard', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes', 'historico'],
+  requester: ['dashboard', 'requisicoes', 'nova-requisicao', 'minhas-requisicoes'],
 }
 
 export function requireRole(allowedRoles) {

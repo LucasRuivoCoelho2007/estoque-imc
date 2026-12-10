@@ -26,7 +26,7 @@ function safeUser(row) {
 
 router.get('/', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
-    const { rows } = await pool.query(`SELECT ${publicUserSelect} FROM users ORDER BY name, id`)
+    const { rows } = await pool.query(`SELECT ${publicUserSelect} FROM users WHERE removed_at IS NULL ORDER BY name, id`)
     res.json({ users: rows.map(safeUser) })
   } catch (error) {
     next(error)
@@ -104,7 +104,7 @@ router.patch('/:id', requireAuth, requireAdmin, async (req, res, next) => {
     try {
       await client.query('BEGIN')
       await client.query('SELECT pg_advisory_xact_lock(947231)')
-      const current = await client.query(`SELECT ${publicUserSelect} FROM users WHERE id = $1 FOR UPDATE`, [targetId])
+      const current = await client.query(`SELECT ${publicUserSelect} FROM users WHERE id = $1 AND removed_at IS NULL FOR UPDATE`, [targetId])
       if (!current.rows[0]) {
         await client.query('ROLLBACK')
         return res.status(404).json({ message: 'Usuário não encontrado.' })
@@ -140,6 +140,50 @@ router.patch('/:id', requireAuth, requireAdmin, async (req, res, next) => {
         await pool.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [targetId])
       }
       res.json({ user: safeUser(updated.rows[0]) })
+    } catch (error) {
+      await client.query('ROLLBACK')
+      throw error
+    } finally {
+      client.release()
+    }
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  const targetId = Number(req.params.id)
+  if (!Number.isSafeInteger(targetId) || targetId <= 0) return res.status(400).json({ message: 'ID inválido.' })
+  if (Number(req.user.id) === targetId) return res.status(400).json({ message: 'Não é permitido remover a própria conta.' })
+
+  try {
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query('SELECT pg_advisory_xact_lock(947231)')
+      const { rows } = await client.query(
+        'SELECT id, name, role, active FROM users WHERE id = $1 AND removed_at IS NULL FOR UPDATE',
+        [targetId],
+      )
+      const user = rows[0]
+      if (!user) {
+        await client.query('ROLLBACK')
+        return res.status(404).json({ message: 'Usuário não encontrado.' })
+      }
+
+      if (user.role === 'admin' && user.active) {
+        const { rows: admins } = await client.query("SELECT count(*)::int AS count FROM users WHERE role = 'admin' AND active = true AND removed_at IS NULL")
+        if (admins[0].count <= 1) {
+          await client.query('ROLLBACK')
+          return res.status(400).json({ message: 'O sistema precisa manter pelo menos um administrador ativo.' })
+        }
+      }
+
+      await client.query('UPDATE users SET active = false, removed_at = now(), updated_at = now() WHERE id = $1', [targetId])
+      await client.query('UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [targetId])
+      await writeAudit(client, req.user.id, 'users.remove', 'user', targetId, { name: user.name })
+      await client.query('COMMIT')
+      res.status(204).end()
     } catch (error) {
       await client.query('ROLLBACK')
       throw error

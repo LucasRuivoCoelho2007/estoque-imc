@@ -28,11 +28,18 @@ function App() {
     setUser(null)
   }
 
+  function handleLogin(authenticatedUser: AuthUser) {
+    if (authenticatedUser.role === 'admin') {
+      window.history.replaceState({}, '', '/')
+    }
+    setUser(authenticatedUser)
+  }
+
   return (
     <ConfigProvider locale={ptBR} theme={antdTheme}>
       {loading ? <Spin fullscreen /> : user
         ? <AppLayout user={user} onLogout={() => void logout()} />
-        : <Login onLogin={setUser} />}
+        : <Login onLogin={handleLogin} />}
     </ConfigProvider>
   )
 }
