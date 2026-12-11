@@ -1,133 +1,125 @@
-# Dicionário de dados do esquema atual
+# Dicionário de dados conforme a monografia
 
-Os tipos e campos abaixo vêm do esquema PostgreSQL do projeto. Todos os IDs são criados automaticamente como números `bigint`, salvo indicação diferente. `PK` indica a chave principal do registro, `FK` indica uma ligação com outra tabela e `UK` indica um valor que não pode se repetir.
+Este documento reproduz a estrutura descrita nos Quadros 12 a 20 da versão atual da monografia (pp. 38–42). Os nomes físicos de tabelas e colunas permanecem em inglês, como no esquema apresentado. Esta versão acompanha a monografia e não substitui a conferência do esquema executável em `db/`.
 
-## `departments`
+`PK` indica chave primária, `FK` chave estrangeira e `UK` restrição de unicidade. Todos os identificadores são `bigint` gerados automaticamente, salvo indicação diferente.
 
-| Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
-|---|---|---|---|---|
-| id | bigint | Não | PK | Identificador do setor |
-| name | varchar(120) | Não | UK | Nome único |
-| description | text | Sim | — | Descrição |
-| active | boolean | Não | Default `true` | Estado do setor |
-| created_at | timestamptz | Não | Default `now()` | Data de criação |
-
-## `users`
+## `departments` — Setor
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
-| id | bigint | Não | PK | Identificador do usuário |
-| department_id | bigint | Sim | FK → departments.id, RESTRICT | Departamento vinculado |
-| name | varchar(160) | Não | — | Nome |
-| email | varchar(254) | Não | UK | E-mail de acesso |
-| password_hash | text | Não | — | Hash bcrypt da senha |
-| role | varchar(30) | Não | CHECK | `admin`, `stock_manager` ou `requester` |
-| active | boolean | Não | Default `true` | Estado da conta |
-| created_at / updated_at | timestamptz | Não | Default `now()` | Datas de criação e atualização |
+| id | bigint | Não | PK, identity | Identificador do setor |
+| name | varchar(120) | Não | UK | Nome do setor |
+| description | text | Sim | — | Descrição do setor |
+| active | boolean | Não | Default `true` | Indica se o setor está ativo |
+| created_at | timestamptz | Não | Default `now()` | Data e hora de criação |
 
-## `materials`
+## `users` — Usuário
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
-| id | bigint | Não | PK | Identificador do material |
-| name | varchar(160) | Não | — | Nome |
-| description | text | Sim | — | Descrição opcional |
-| unit | varchar(30) | Não | — | Unidade de medida |
-| current_stock | integer | Não | Default 0, CHECK >= 0 | Saldo total atual |
-| minimum_stock | integer | Não | Default 0, CHECK >= 0 | Limite para alerta |
-| active | boolean | Não | Default `true` | Estado do material |
-| created_at / updated_at | timestamptz | Não | Default `now()` | Datas de criação e atualização |
+| id | bigint | Não | PK, identity | Identificador do usuário |
+| department_id | bigint | Sim | FK → `departments.id` | Setor associado |
+| name | varchar(160) | Não | — | Nome do usuário |
+| email | varchar(254) | Não | UK; índice único sem distinção entre maiúsculas e minúsculas | E-mail de acesso |
+| password_hash | text | Não | — | Hash da senha |
+| role | varchar(30) | Não | `admin`, `stock_manager` ou `requester` | Perfil de acesso |
+| active | boolean | Não | Default `true` | Indica se a conta está ativa |
+| created_at | timestamptz | Não | Default `now()` | Data e hora de criação |
+| updated_at | timestamptz | Não | Default `now()` | Data e hora da última atualização |
 
-## `material_lots`
-
-| Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
-|---|---|---|---|---|
-| id | bigint | Não | PK | Identificador do lote |
-| material_id | bigint | Não | FK → materials.id, RESTRICT | Material do lote |
-| lot_number | varchar(100) | Não | UK composta | Número do lote |
-| expiration_date | date | Não | UK composta | Validade do lote |
-| current_quantity | integer | Não | Default 0, CHECK >= 0 | Quantidade atual do lote |
-| created_at | timestamptz | Não | Default `now()` | Data de criação |
-
-O conjunto `(material_id, lot_number, expiration_date)` não pode se repetir. Assim, o mesmo material pode ter lotes diferentes, mas não pode ter dois registros iguais para o mesmo lote e validade.
-
-## `requisitions`
-
-Criada pela migração `db/migrations/004_requisitions.sql`, ligada aos usuários e setores existentes.
+## `materials` — Material
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
-| id | bigint | Não | PK | Identificador da requisição |
-| requester_id | bigint | Não | FK → users.id, RESTRICT | Solicitante |
-| department_id | bigint | Não | FK → departments.id, RESTRICT | Departamento atendido |
-| status | varchar(30) | Não | Default `pending`, CHECK | `pending`, `approved`, `rejected`, `fulfilled` ou `cancelled` |
-| notes | text | Sim | — | Observações |
-| reviewed_by | bigint | Sim | FK → users.id, RESTRICT | Usuário revisor |
-| reviewed_at | timestamptz | Sim | — | Data da revisão |
-| created_at / updated_at | timestamptz | Não | Default `now()` | Datas de criação e atualização |
+| id | bigint | Não | PK, identity | Identificador do material gerado automaticamente |
+| name | varchar(160) | Não | — | Nome do material |
+| description | text | Sim | — | Descrição complementar |
+| unit_type | varchar(20) | Não | `measure` ou `size` | Tipo de apresentação |
+| unit | varchar(10) | Sim | Nulo quando `unit_type = 'size'` | Unidade de medida: `kg`, `g`, `L` ou `ml` |
+| unit_amount | numeric(12,3) | Sim | Maior que zero para `measure`; nulo para `size` | Quantidade por unidade de medida |
+| size | varchar(10) | Sim | `P`, `M`, `G`, `GG`, `XG` ou `XXG`; nulo para `measure` | Tamanho do material |
+| perishable | boolean | Não | Default `false` | Indica se o material é perecível; a validade é registrada no lote |
+| current_stock | integer | Não | Default `0`; `>= 0` | Saldo total atual |
+| minimum_stock | integer | Não | Default `0`; `>= 0` | Saldo mínimo para alerta |
+| active | boolean | Não | Default `true` | Indica se o material está ativo |
+| created_at | timestamptz | Não | Default `now()` | Data e hora de criação |
+| updated_at | timestamptz | Não | Default `now()` | Data e hora da última atualização |
 
-## `requisition_items`
-
-Criada pela migração `db/migrations/004_requisitions.sql`, ligada às requisições e aos materiais existentes.
-
-| Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
-|---|---|---|---|---|
-| id | bigint | Não | PK | Identificador do item |
-| requisition_id | bigint | Não | FK → requisitions.id, CASCADE | Requisição |
-| material_id | bigint | Não | FK → materials.id, RESTRICT | Material solicitado |
-| quantity | integer | Não | CHECK > 0; UNIQUE com requisition_id | Quantidade solicitada |
-
-## `deliveries`
+## `material_lots` — Lote
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
-| id | bigint | Não | PK | Identificador da entrega |
-| requisition_id | bigint | Não | FK → requisitions.id, RESTRICT | Requisição atendida |
-| responsible_id | bigint | Não | FK → users.id, RESTRICT | Responsável |
-| delivered_at | timestamptz | Não | Default `now()` | Data/hora da entrega |
-| status | varchar(30) | Não | Default `completed`, CHECK | `completed`, `partial` ou `cancelled` |
-| notes | text | Sim | — | Observações |
+| id | bigint | Não | PK, identity | Identificador do lote |
+| material_id | bigint | Não | FK → `materials.id`, `DELETE RESTRICT` | Material associado ao lote |
+| lot_number | varchar(100) | Não | — | Número do lote |
+| expiration_date | date | Sim | — | Data de validade; obrigatória na entrada de materiais perecíveis |
+| current_quantity | integer | Não | Default `0`; `>= 0` | Quantidade atual do lote |
+| created_at | timestamptz | Não | Default `now()` | Data e hora de criação |
 
-## `stock_movements`
+A validade pertence a `material_lots`, não a `materials`.
+
+## `requisitions` — Requisição
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
-| id | bigint | Não | PK | Identificador da movimentação |
-| material_id | bigint | Não | FK → materials.id, RESTRICT | Material movimentado |
-| user_id | bigint | Não | FK → users.id, RESTRICT | Usuário operador |
-| delivery_id | bigint | Sim | FK → deliveries.id, RESTRICT | Entrega relacionada, quando houver |
-| lot_id | bigint | Sim | FK → material_lots.id, RESTRICT | Lote relacionado, quando houver |
-| occurred_at | timestamptz | Não | Default `now()` | Data/hora da operação |
-| type | varchar(20) | Não | CHECK | `entry`, `exit` ou `adjustment` |
-| quantity | integer | Não | CHECK > 0 | Quantidade movimentada |
-| notes | text | Sim | — | Observações |
+| id | bigint | Não | PK, identity | Identificador da requisição |
+| requester_id | bigint | Não | FK → `users.id` | Usuário solicitante |
+| department_id | bigint | Sim | FK → `departments.id` | Setor relacionado |
+| status | varchar(30) | Não | Default `pending`; `pending`, `approved`, `rejected`, `fulfilled` ou `cancelled` | Estado da requisição |
+| notes | text | Sim | — | Comentário associado à revisão |
+| reviewed_by | bigint | Sim | FK → `users.id` | Usuário que registrou a decisão |
+| reviewed_at | timestamptz | Sim | — | Data e hora da revisão |
+| created_at | timestamptz | Não | Default `now()` | Data e hora de criação |
+| updated_at | timestamptz | Não | Default `now()` | Data e hora da última atualização |
 
-## Tabelas de sessão e auditoria
+## `requisition_items` — ItemRequisição
 
-### `auth_sessions`
+| Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
+|---|---|---|---|---|
+| id | bigint | Não | PK, identity | Identificador do item da requisição |
+| requisition_id | bigint | Não | FK → `requisitions.id` | Requisição associada |
+| material_id | bigint | Não | FK → `materials.id` | Material solicitado |
+| quantity | integer | Não | `> 0`; combinação única com `requisition_id` | Quantidade solicitada |
+
+Não há campo de quantidade aprovada, pois a aprovação parcial não integra o escopo institucional documentado.
+
+## `stock_movements` — Movimentação de estoque
+
+| Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
+|---|---|---|---|---|
+| id | bigint | Não | PK, identity | Identificador da movimentação |
+| material_id | bigint | Não | FK → `materials.id` | Material movimentado |
+| user_id | bigint | Não | FK → `users.id` | Usuário responsável pela operação |
+| lot_id | bigint | Sim | FK → `material_lots.id` | Lote associado, quando informado |
+| occurred_at | timestamptz | Não | Default `now()` | Data e hora da movimentação |
+| type | varchar(20) | Não | `entry`, `exit` ou `adjustment` | Tipo de movimentação |
+| quantity | integer | Não | `> 0` | Quantidade movimentada |
+| notes | text | Sim | — | Observação ou justificativa |
+
+## `auth_sessions` — Sessão de autenticação
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
 | token_id | uuid | Não | PK | Identificador da sessão associado ao token |
-| user_id | bigint | Não | FK → users.id, RESTRICT | Usuário autenticado |
-| created_at | timestamptz | Não | Default `now()` | Criação da sessão |
-| expires_at | timestamptz | Não | — | Expiração da sessão |
-| revoked_at | timestamptz | Sim | — | Revogação, quando encerrada |
+| user_id | bigint | Não | FK → `users.id`, `DELETE RESTRICT` | Usuário associado |
+| created_at | timestamptz | Não | Default `now()` | Data e hora de criação da sessão |
+| expires_at | timestamptz | Não | — | Data e hora de expiração |
+| revoked_at | timestamptz | Sim | — | Data e hora de revogação |
 
-### `audit_logs`
+## `audit_logs` — Registro de auditoria
 
 | Coluna | Tipo | Nulo? | Chave/restrição | Descrição |
 |---|---|---|---|---|
-| id | bigint | Não | PK, identity | Identificador do evento |
-| actor_id | bigint | Sim | FK → users.id, RESTRICT | Usuário que executou a ação |
-| action | varchar(80) | Não | — | Código da ação |
-| target_type | varchar(80) | Não | — | Tipo do registro afetado |
-| target_id | varchar(100) | Sim | — | Identificador do alvo |
-| details | jsonb | Não | Default `{}` | Detalhes estruturados da ação |
-| occurred_at | timestamptz | Não | Default `now()` | Data/hora do evento |
+| id | bigint | Não | PK, identity | Identificador do registro |
+| actor_id | bigint | Sim | FK → `users.id`, `DELETE RESTRICT` | Usuário que realizou a ação |
+| action | varchar(80) | Não | — | Ação registrada |
+| target_type | varchar(80) | Não | — | Tipo de entidade afetada |
+| target_id | varchar(100) | Sim | — | Identificador do registro afetado |
+| details | jsonb | Não | Default `{}` | Detalhes em formato JSON |
+| occurred_at | timestamptz | Não | Default `now()` | Data e hora do evento |
 
-As duas tabelas foram adicionadas pela migração `002_auth_sessions_and_audit.sql`. Ela também cria índices para agilizar buscas por usuário, data dos eventos e e-mail, sem diferenciar letras maiúsculas e minúsculas.
+## Referência
 
-## Fonte de verdade
-
-O esquema e as migrações na pasta `db/` descrevem o banco atual. A planilha e o PDF em `assets/` mostram uma versão anterior e não correspondem por completo ao banco atual.
+- Monografia atual, Quadros 12 a 20, páginas 38 a 42.
+- A estrutura executável deve ser conferida em `db/init/` e `db/migrations/` antes de usar este arquivo como documentação do banco implantado.
