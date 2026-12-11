@@ -28,9 +28,14 @@ Esta página registra escolhas que aparecem no código. Quando o motivo não est
 - **Escolha atual:** cada entrada registra material, lote, validade, quantidade e movimentação. O sistema salva essas mudanças juntas.
 - **Evidência:** rota `POST /api/materials/entries` e tabela `material_lots`.
 
+## DEC-005 — Análise de requisições
+
+- **Estado:** em uso.
+- **Escolha atual:** `admin` e `stock_manager` podem analisar requisições pendentes. A decisão é aprovar todos os itens e quantidades solicitados ou recusar.
+- **Efeito:** antes de aprovar, o sistema verifica se todos os materiais estão ativos e se há saldo suficiente. A aprovação atualiza o estado, baixa o estoque, consome lotes por FEFO e registra as movimentações em uma única transação. Se a validação falhar, a requisição permanece pendente e o estoque não é alterado. A recusa registra a decisão sem alterar o estoque.
+- **Evidência:** rota `POST /api/requisitions/:id/review`, middleware `requireStockManager` e função `recordLotConsumption` em `server/index.js`.
+
 ## Decisões que ainda faltam
 
-- Definir os estados das requisições e as regras para aprovar tudo, aprovar parte ou recusar.
-- Definir como a entrega dos materiais vai reduzir o saldo do estoque.
 - Decidir quais ações administrativas e de estoque devem ficar no histórico de auditoria.
 - Definir como serão medidos a compatibilidade, o ajuste a diferentes telas e a facilidade de uso.

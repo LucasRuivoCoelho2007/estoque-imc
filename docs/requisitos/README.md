@@ -1,6 +1,6 @@
 # Requisitos
 
-Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no código em 3 de novembro de 2026. “A validar” indica que há código para a função, mas ela ainda precisa ser testada. “Parcial” indica que só uma parte está pronta. “Planejado” indica que a função está prevista nos documentos, mas ainda não foi encontrada no sistema.
+Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no código em 11 de dezembro de 2026. “A validar” indica que há código para a função, mas a validação funcional ainda está pendente. “Parcial” indica que só uma parte está pronta. “Planejado” indica que a função está prevista nos documentos, mas ainda não foi encontrada no sistema.
 
 ## Funcionais
 
@@ -12,8 +12,8 @@ Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no
 | RF04 | Registrar entradas de materiais com quantidade, lote, validade e observação opcional, atualizando o saldo | UC04 | Alta | A validar | `POST /api/materials/entries` atualiza o lote, o saldo e o histórico juntos |
 | RF05 | Criar requisição com materiais e quantidades | UC05 | Alta | A validar | `POST /api/requisitions`; solicitante autenticado |
 | RF06 | Consultar as próprias requisições e respectivos estados | UC05 | Alta | A validar | `GET /api/requisitions/mine` |
-| RF07 | Analisar requisições e aprovar, aprovar parcialmente ou recusar | UC07 | Alta | Planejado | Está nos documentos acadêmicos, mas a função não foi encontrada na API atual |
-| RF08 | Registrar separação/entrega e baixar estoque conforme quantidades aprovadas | UC07 | Alta | Planejado | O banco tem tabelas de entrega e movimentação, mas não foi encontrado um fluxo de entrega no sistema |
+| RF07 | Analisar requisições e aprovar integralmente ou recusar | UC07 | Alta | A validar | `POST /api/requisitions/:id/review` aceita requisições pendentes; a aprovação verifica todos os itens e a recusa não altera o estoque |
+| RF08 | Baixar o estoque e registrar as saídas por lote quando a requisição é aprovada | UC07 | Alta | A validar | A aprovação atualiza o saldo, consome lotes por FEFO e registra movimentações na mesma transação |
 | RF09 | Consultar materiais ativos com saldo igual ou inferior ao mínimo configurado | UC06 | Alta | A validar | `GET /api/materials/low-stock`; tela de alertas atualizada sob demanda |
 | RF10 | Consultar histórico detalhado de requisições e movimentações | UC08 | Parcial | É possível consultar movimentações por material e há registros de auditoria; falta uma tela com o histórico completo |
 | RF11 | Gerar relatórios de estoque, requisições e movimentações | UC09 | Planejado | Está previsto no documento acadêmico, mas a tela e a função não foram encontradas |
@@ -28,7 +28,7 @@ Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no
 | RNF02 | Compatibilidade com navegadores modernos | Está especificado; falta registrar os navegadores e os resultados dos testes |
 | RNF03 | Interface fácil de entender para os perfis do almoxarifado | É um objetivo do projeto; precisa ser avaliado com usuários |
 | RNF04 | Login, acesso conforme o perfil e proteção de senhas | O código usa bcrypt, cookie HttpOnly, JWT e checagem de perfil; os outros cuidados com dados precisam de avaliação |
-| RNF05 | Manter corretos os saldos do estoque | A entrada por lote atualiza os dados em conjunto; falta conferir os fluxos de saída e entrega |
+| RNF05 | Manter corretos os saldos do estoque | A aprovação atualiza saldo, lotes e movimentações na mesma transação; validação funcional pendente |
 | RNF06 | Persistência relacional com PostgreSQL | A validar, conforme `compose.yaml`, esquema e migrações |
 
 ## Regras encontradas no código e no banco
@@ -38,7 +38,7 @@ Esta lista reúne os requisitos do trabalho acadêmico e o que foi encontrado no
 - Os alertas consideram somente materiais ativos com estoque mínimo maior que zero e saldo atual menor ou igual ao mínimo.
 - Para registrar uma entrada, o material precisa estar ativo. A quantidade deve ser um número inteiro positivo e é preciso informar lote e validade. Entradas com o mesmo material, lote e validade são somadas ao mesmo lote.
 - Apenas `admin` pode administrar usuários e departamentos; `admin` e `stock_manager` podem executar operações de estoque.
-- O banco aceita estes estados de requisição: `pending`, `approved`, `rejected`, `fulfilled` e `cancelled`. As regras para passar de um estado a outro ainda precisam ser definidas e implementadas.
+- O banco aceita estes estados de requisição: `pending`, `approved`, `rejected`, `fulfilled` e `cancelled`. A rota de análise implementa a transição de `pending` para `approved` ou `rejected`; não foi encontrado na API um fluxo para `fulfilled` ou `cancelled`.
 
 ## Relação entre requisitos e casos de uso
 
@@ -52,10 +52,11 @@ Todos os requisitos funcionais RF01–RF13 estão ligados a pelo menos um caso d
 | CA02 | Uma entrada válida atualiza o saldo, o lote e o histórico juntos | Planejado para teste integrado |
 | CA03 | Material ativo com saldo menor ou igual ao mínimo aparece na lista de alertas; material acima do mínimo ou inativo não aparece | Planejado para validação funcional |
 | CA04 | Solicitante cria uma requisição com itens e consegue consultar apenas as próprias solicitações | Planejado para validação funcional |
-| CA05 | Decisão e entrega de requisições atualizam estados e saldo conforme regras aprovadas | Pendente de implementação/validação |
+| CA05 | Aprovação integral atualiza o estado, baixa o estoque e registra as saídas por lote na mesma transação; recusa atualiza o estado sem alterar o estoque | Implementado no código; validação integrada pendente |
 
 ## Histórico
 
 | Versão | Data | Alteração |
 |---|---|---|
 | 1.0 | 2026-11-03 | Requisitos reunidos a partir dos documentos acadêmicos e do código na branch `alerta-estoque-minimo`. |
+| 1.1 | 2026-12-11 | Requisitos de análise e baixa de requisições atualizados para o fluxo de aprovação integral ou recusa. |
