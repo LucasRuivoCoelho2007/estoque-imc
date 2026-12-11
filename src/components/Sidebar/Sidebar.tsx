@@ -151,16 +151,11 @@ export function Sidebar({
       }
 
       try {
-        const expirationResult = await api<{ upcomingCount: number }>(
-          "/materials/expiration-alerts",
-        );
         const stockResult = await api<{ materials: { id: string }[] }>(
           "/materials/low-stock",
         );
         if (!cancelled) {
-          setStockAlertCount(
-            stockResult.materials.length + expirationResult.upcomingCount,
-          );
+          setStockAlertCount(stockResult.materials.length);
         }
       } catch {
         if (!cancelled) setStockAlertCount(0);

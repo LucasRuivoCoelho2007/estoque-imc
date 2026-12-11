@@ -13,17 +13,6 @@ type LowStockMaterial = {
   missingQuantity: number;
 };
 
-type ExpirationAlert = {
-  id: string;
-  materialName: string;
-  unit: string;
-  lotNumber: string;
-  expirationDate: string;
-  currentQuantity: number;
-  expiredQuantity: number;
-  daysUntilExpiration: number;
-};
-
 type UserRequisition = {
   id: string;
   status: string;
@@ -34,7 +23,7 @@ type UserRequisition = {
 const requisitionStatusLabels: Record<string, string> = {
   pending: "Pendente de análise",
   approved: "Aprovada",
-  partially_approved: "Parcialmente aprovada",
+  partially_approved: "Revisada anteriormente",
   rejected: "Negada",
   fulfilled: "Atendida",
   cancelled: "Cancelada",
@@ -43,7 +32,7 @@ const requisitionStatusLabels: Record<string, string> = {
 const requisitionStatusColors: Record<string, string> = {
   pending: "gold",
   approved: "green",
-  partially_approved: "gold",
+  partially_approved: "default",
   fulfilled: "green",
   rejected: "red",
   cancelled: "default",
@@ -52,7 +41,6 @@ const requisitionStatusColors: Record<string, string> = {
 export default function LowStockPage({ role }: { role: string }) {
   const isRequester = role === "requester";
   const [materials, setMaterials] = useState<LowStockMaterial[]>([]);
-  const [expirationAlerts, setExpirationAlerts] = useState<ExpirationAlert[]>([]);
   const [requisitions, setRequisitions] = useState<UserRequisition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,16 +53,11 @@ export default function LowStockPage({ role }: { role: string }) {
           "/requisitions/mine",
         );
         setRequisitions(result.requisitions);
-        setExpirationAlerts([]);
       } else {
-        const expirationResult = await api<{ lots: ExpirationAlert[] }>(
-          "/materials/expiration-alerts",
-        );
         const stockResult = await api<{ materials: LowStockMaterial[] }>(
           "/materials/low-stock",
         );
         setMaterials(stockResult.materials);
-        setExpirationAlerts(expirationResult.lots);
       }
       setError("");
     } catch (requestError) {
@@ -112,44 +95,6 @@ export default function LowStockPage({ role }: { role: string }) {
       render: (_: unknown, material: LowStockMaterial) => (
         <Tag color={material.currentStock === 0 ? "red" : "gold"}>
           {material.currentStock === 0 ? "Sem estoque" : "Estoque baixo"}
-        </Tag>
-      ),
-    },
-  ];
-
-  const expirationColumns: ColumnsType<ExpirationAlert> = [
-    { title: "Material", dataIndex: "materialName", key: "materialName" },
-    { title: "Lote", dataIndex: "lotNumber", key: "lotNumber" },
-    {
-      title: "Validade",
-      dataIndex: "expirationDate",
-      key: "expirationDate",
-      render: (date: string) =>
-        new Intl.DateTimeFormat("pt-BR", {
-          dateStyle: "short",
-          timeZone: "UTC",
-        }).format(new Date(`${date.slice(0, 10)}T00:00:00Z`)),
-    },
-    {
-      title: "Quantidade no lote",
-      dataIndex: "currentQuantity",
-      key: "currentQuantity",
-      render: (quantity: number, lot: ExpirationAlert) =>
-        lot.daysUntilExpiration < 0
-          ? `Baixada: ${lot.expiredQuantity || quantity} ${lot.unit}`
-          : `${quantity} ${lot.unit} disponível`,
-    },
-    {
-      title: "Situação",
-      dataIndex: "daysUntilExpiration",
-      key: "status",
-      render: (days: number) => (
-        <Tag color={days < 0 ? "red" : days === 0 ? "volcano" : "gold"}>
-          {days < 0
-            ? `Vencido há ${Math.abs(days)} ${Math.abs(days) === 1 ? "dia" : "dias"}`
-            : days === 0
-              ? "Vence hoje"
-              : `Vence em ${days} ${days === 1 ? "dia" : "dias"}`}
         </Tag>
       ),
     },
@@ -227,10 +172,10 @@ export default function LowStockPage({ role }: { role: string }) {
       <header className="stock-page__header">
         <div>
           <Typography.Title level={2} style={{ margin: "0 0 6px" }}>
-            Alertas de estoque e validade
+            Alertas de estoque
           </Typography.Title>
           <Typography.Paragraph style={{ margin: 0 }} type="secondary">
-            Materiais abaixo do estoque mínimo e lotes vencidos ou com validade nos próximos 7 dias.
+            Materiais abaixo do estoque mínimo.
           </Typography.Paragraph>
         </div>
         <Button onClick={() => void loadAlerts()} loading={loading}>
@@ -246,11 +191,11 @@ export default function LowStockPage({ role }: { role: string }) {
           showIcon
           message={`${materials.length} ${materials.length === 1 ? "material precisa" : "materiais precisam"} de reposição.`}
         />
-      ) : expirationAlerts.length === 0 && !loading ? (
+      ) : !loading ? (
         <Alert
           type="success"
           showIcon
-          message="Nenhum alerta de estoque ou validade."
+          message="Nenhum alerta de estoque."
         />
       ) : null}
 
@@ -265,27 +210,6 @@ export default function LowStockPage({ role }: { role: string }) {
         />
       </section>
 
-      <section className="stock-page__panel">
-        <Typography.Title level={3}>Validade dos lotes</Typography.Title>
-        {expirationAlerts.length > 0 && (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginBottom: 16 }}
-            message={`${expirationAlerts.length} ${expirationAlerts.length === 1 ? "lote vencido ou próximo do vencimento" : "lotes vencidos ou próximos do vencimento"}.`}
-            description="Lotes vencidos são baixados automaticamente do estoque e registrados no histórico como saída por vencimento."
-          />
-        )}
-        <Table
-          rowKey="id"
-          columns={expirationColumns}
-          dataSource={expirationAlerts}
-          loading={loading}
-          locale={{ emptyText: "Nenhum lote vencido ou próximo do vencimento." }}
-          pagination={{ pageSize: 10 }}
-          scroll={{ x: 700 }}
-        />
-      </section>
     </main>
   );
 }
